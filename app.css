@@ -123,6 +123,9 @@ textarea.field { min-height: 84px; resize: vertical; }
 .count { flex: none; display: flex; align-items: center; } .count b { width: 34px; text-align: center; }
 .count button { width: 46px; height: 46px; border: 0; border-radius: 12px; background: var(--raise); font-size: 22px; line-height: 1; } .count button:disabled { opacity: .3; }
 .off > :first-child { color: var(--muted); }
+.count .add { width: auto; padding: 0 14px; font-size: 16px; font-weight: 600; }
+.list .pickrow small { font-weight: 400; }
+summary { min-height: 48px; padding: 12px 2px; margin-top: 8px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .hits { border: 0; margin: 16px 0 0; padding: 0; } .hits legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
 .hits label { display: flex; align-items: center; gap: 12px; min-height: 44px; } .hits input { width: 22px; height: 22px; accent-color: var(--a); }
 

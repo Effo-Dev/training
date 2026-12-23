@@ -23,22 +23,71 @@ const AIMS = {
   abnehmen: { name: 'Abnehmen', text: 'Fett verlieren, Muskeln erhalten', target: 6, reps: [6, 15], min: 2,
     tips: ['Krafttraining schützt beim Abnehmen vor allem deine Muskeln. Ob du abnimmst, entscheiden hauptsächlich Ernährung und Bewegung im Alltag.', '6 bis 15 Wiederholungen. Halte deine Gewichte möglichst, auch wenn du abnimmst.', 'Dazu pro Woche mindestens 150 Minuten zügige Ausdauer.'] }
 };
-const MAX_SETS = 5; // so viele Sätze pro Übung schlägt die App höchstens vor
+const ENOUGH = .9; // ab 90 Prozent des Richtwerts gilt ein Muskel als gut abgedeckt
+const MAX_SETS = 3; // so viele Sätze pro Übung schlägt die App höchstens vor
 let planMode = 'plan';
 
 const allExercises = () => [...STANDARD_EXERCISES, ...OPTIONAL_EXERCISES, ...state.custom];
-const setsOf = (plan, id) => plan.sets[id] ?? 3;
 const goalFor = (aim, m) => AIMS[aim].focus?.[m] ?? AIMS[aim].target / (MUSCLES[m][1] ? 1 : 2);
 const zero = () => Object.fromEntries(Object.keys(MUSCLES).map(m => [m, 0]));
 const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und ' + a.at(-1);
 
-// Sätze pro Muskel und Woche laut Plan
-function planLoad(plan, sets, days) {
+/* Ein Plan besteht aus einem oder mehreren Trainings, die sich abwechseln:
+   plan = { aim, days, workouts: [{ id, name, ex: [{ id, n }] }] }, n = Sätze, Reihenfolge = geplante Reihenfolge */
+const MAX_WORKOUTS = 6;
+const workoutById = id => state.plan?.workouts?.find(w => w.id === id);
+const freeName = () => { const used = new Set((state.plan.workouts || []).map(w => w.name)); return 'Training ' + ([...'ABCDEFGH'].find(c => !used.has('Training ' + c)) || 'neu'); };
+const totalSets = w => w.ex.reduce((s, x) => s + x.n, 0);
+const minutesOf = (aim, n) => Math.round(n * AIMS[aim].min / 5) * 5;
+const exNames = w => w.ex.map(x => esc(exName(x.id))).join(', ') || 'Noch keine Übungen';
+
+// Pläne bis Version 8 kannten nur eine Satzzahl pro Übung und machten jedes Mal alles
+function upgradePlan(p) {
+  if (!p || p.workouts || !p.days) return p;
+  const { sets = {}, ...rest } = p;
+  return { ...rest, workouts: [{ id: uid(), name: 'Training A', ex: exercises().map(e => ({ id: e.id, n: sets[e.id] ?? 3 })).filter(x => x.n > 0) }] };
+}
+// Das Training nach dem zuletzt gemachten
+function nextWorkout() {
+  const ws = state.plan?.workouts || [];
+  const last = [...state.sessions].sort((a, b) => b.start - a.start).find(s => ws.some(w => w.id === s.wid));
+  return ws[last ? (ws.findIndex(w => w.id === last.wid) + 1) % ws.length : 0];
+}
+
+/* ---------- Aufteilen ---------- */
+const REGION = { brust: 'push', schulterv: 'push', schulters: 'push', trizeps: 'push', lat: 'pull', ruecken: 'pull', schulterh: 'pull', bizeps: 'pull', quad: 'legs', ham: 'legs', gesaess: 'legs', waden: 'legs', bauch: 'core', unterruecken: 'core', seitbauch: 'core' };
+const regionOf = e => REGION[Object.entries(e?.hits || {}).sort((a, b) => b[1] - a[1])[0]?.[0]];
+const SPLITS = {
+  gleich: ['Ein Training', 'Jedes Mal alle Übungen', ['Training A']],
+  wechsel: ['Ganzkörper A und B', 'Jedes Mal der ganze Körper, die Übungen wechseln sich ab', ['Training A', 'Training B']],
+  ou: ['Oberkörper und Unterkörper', 'Bauch und unterer Rücken gehören zum Unterkörper', ['Oberkörper', 'Unterkörper']],
+  ppl: ['Drücken, Ziehen, Beine', 'Brust, Schulter und Trizeps, dann Rücken und Bizeps, dann Beine und Rumpf', ['Drücken', 'Ziehen', 'Beine']]
+};
+function splitPlan(kind) {
+  const sets = {};
+  for (const w of state.plan.workouts || []) for (const x of w.ex) sets[x.id] = Math.max(sets[x.id] || 0, x.n);
+  const list = exercises().filter(e => state.plan.workouts ? sets[e.id] : true), counts = {};
+  const ws = SPLITS[kind][2].map(name => ({ id: uid(), name, ex: [] }));
+  for (const e of list) {
+    const r = regionOf(e), item = () => ({ id: e.id, n: sets[e.id] || 3 });
+    let to;
+    if (kind === 'gleich' || !r) to = ws; // Eigene Übungen ohne Muskelangabe kommen in jedes Training
+    else if (kind === 'wechsel') {
+      const c = counts[r] ??= [0, 0], i = c[0] !== c[1] ? +(c[1] < c[0]) : +(ws[1].ex.length < ws[0].ex.length);
+      c[i]++; to = [ws[i]];
+    } else if (kind === 'ou') to = [ws[r === 'push' || r === 'pull' ? 0 : 1]];
+    else to = [ws[r === 'push' ? 0 : r === 'pull' ? 1 : 2]];
+    to.forEach(w => w.ex.push(item()));
+  }
+  return ws;
+}
+
+// Sätze pro Muskel und Woche laut Plan. Bei mehreren Trainings im Wechsel kommt jedes entsprechend seltener dran.
+function planLoad(workouts, days) {
   const load = zero();
-  for (const e of allExercises()) for (const [m, k] of Object.entries(e.hits || {})) load[m] += (sets[e.id] || 0) * k * days;
+  for (const w of workouts) for (const x of w.ex) for (const [m, k] of Object.entries(exById(x.id)?.hits || {})) load[m] += x.n * k * days / workouts.length;
   return load;
 }
-const planSets = plan => Object.fromEntries(exercises().map(e => [e.id, setsOf(plan, e.id)]));
 
 // Tatsächliche Sätze der letzten 28 Tage, auf eine Woche gerechnet
 function realLoad() {
@@ -53,25 +102,28 @@ function realLoad() {
   return { load, reps, days: list.length / weeks, count: list.length };
 }
 
-// Ergänzt schrittweise den Satz, der die größten Lücken schließt
+// Ergänzt schrittweise den Satz, der die größten Lücken schließt, möglichst in einem passenden und kurzen Training
 function suggest(plan) {
-  const days = Math.max(2, plan.days), before = planSets(plan), sets = { ...before };
-  for (let i = 0; i < 60; i++) {
-    const load = planLoad(plan, sets, days);
+  const days = Math.max(2, plan.days), ws = structuredClone(plan.workouts), per = days / ws.length;
+  for (let i = 0; i < 120; i++) {
+    const load = planLoad(ws, days);
     let best = null, top = 1e-6;
-    for (const e of allExercises()) {
-      if ((sets[e.id] || 0) >= MAX_SETS) continue;
-      const gain = Object.entries(e.hits || {}).reduce((s, [m, k]) => s + Math.min(k * days, Math.max(0, goalFor(plan.aim, m) - load[m])), 0) * (sets[e.id] ? 1 : .9);
-      if (gain > top) { top = gain; best = e.id; }
+    for (const w of ws) for (const e of allExercises()) {
+      const x = w.ex.find(y => y.id === e.id);
+      if (x?.n >= MAX_SETS) continue;
+      const need = Object.entries(e.hits || {}).reduce((s, [m, k]) => s + Math.min(k * per, Math.max(0, goalFor(plan.aim, m) * ENOUGH - load[m])), 0);
+      const fits = !w.ex.length || w.ex.some(y => regionOf(exById(y.id)) === regionOf(e));
+      const gain = need * (x ? 1 : .9) * (fits ? 1 : .6) * (1 - totalSets(w) * .002);
+      if (gain > top) { top = gain; best = { w, e, x }; }
     }
     if (!best) break;
-    sets[best] = Math.max(2, (sets[best] || 0) + 1);
+    if (best.x) best.x.n++; else best.w.ex.push({ id: best.e.id, n: 2 });
   }
-  const more = allExercises().filter(e => (sets[e.id] || 0) > (before[e.id] || 0)).map(e => ({ e, from: before[e.id] || 0, to: sets[e.id] }));
-  return { days, more, sets };
+  const more = ws.flatMap((w, i) => w.ex.map(x => ({ w, e: exById(x.id), from: plan.workouts[i].ex.find(y => y.id === x.id)?.n || 0, to: x.n })).filter(x => x.to > x.from));
+  return { days, more, workouts: ws };
 }
 
-const level = (x, goal) => x < .05 ? 'none' : x < goal - .05 ? 'low' : x > 20.05 ? 'high' : 'ok';
+const level = (x, goal) => x < .05 ? 'none' : x < goal * ENOUGH - .01 ? 'low' : x > 20.05 ? 'high' : 'ok';
 const LEVEL = { none: 'fehlt', low: 'zu wenig', ok: 'gut', high: 'sehr viel' };
 function muscleRows(aim, load, core) {
   return `<ul class="list mus">${Object.entries(MUSCLES).filter(([, x]) => x[1] === core).map(([m, [n]]) => {
@@ -99,14 +151,17 @@ function viewPlan(step) {
   if (!plan?.aim || step === 'ziel') return `<a class="back" href="${plan?.days ? '#plan' : '#uebungen'}">‹ Zurück</a><h1>Was ist dein wichtigstes Ziel?</h1>
     <p class="muted">Danach richtet sich, wie viele Sätze jeder Muskel braucht.</p>
     <ul class="list">${Object.entries(AIMS).map(([k, a]) => `<li><button class="pickrow" data-act="planaim" data-k="${k}" aria-pressed="${k === plan?.aim}"><span>${a.name}<small>${a.text}</small></span></button></li>`).join('')}</ul>`;
-  if (!plan.days || step === 'tage') return `<a class="back" href="#plan/ziel">‹ Ziel</a><h1>Wie oft trainierst du pro Woche?</h1>
-    <p class="muted">Wähle, was du wirklich schaffst. Gerechnet wird damit, dass du deinen Plan jedes Mal komplett machst.</p>
-    <ul class="list">${[1, 2, 3, 4].map(n => `<li><button class="pickrow" data-act="plandays" data-k="${n}" aria-pressed="${n === plan.days}"><span>${n}-mal</span></button></li>`).join('')}</ul>`;
+  if (!plan.days || step === 'tage') return `<a class="back" href="#plan/ziel">‹ Ziel</a><h1>Wie oft trainierst du pro Woche insgesamt?</h1>
+    <p class="muted">Wähle, was du wirklich schaffst. Nicht jede Übung muss jedes Mal dabei sein, das legst du danach fest.</p>
+    <ul class="list">${[1, 2, 3, 4, 5, 6].map(n => `<li><button class="pickrow" data-act="plandays" data-k="${n}" aria-pressed="${n === plan.days}"><span>${n}-mal</span></button></li>`).join('')}</ul>`;
+  if (!plan.workouts?.length || step === 'aufteilen') return `<a class="back" href="${plan.workouts?.length ? '#plan' : '#plan/tage'}">‹ Zurück</a><h1>Wie willst du deine Übungen aufteilen?</h1>
+    <p class="muted">Mehrere Trainings machst du im Wechsel. Du kannst danach alles einzeln ändern.${plan.workouts?.length ? ' Deine jetzige Aufteilung wird ersetzt, die Übungen bleiben im Plan.' : ''}</p>
+    <ul class="list">${Object.entries(SPLITS).map(([k, [n, t]]) => `<li><button class="pickrow" data-act="plansplit" data-k="${k}"><span>${n}<small>${t}</small></span></button></li>`).join('')}</ul>`;
   const aim = AIMS[plan.aim], real = planMode === 'real';
-  return `<a class="back" href="#uebungen">‹ Übungen</a><h1>Planbewertung</h1>
+  return `<a class="back" href="#uebungen">‹ Übungen</a><h1>Mein Plan</h1>
     <p class="muted">Ziel: ${aim.name}, ${plan.days}-mal pro Woche</p>
     <div class="row"><a class="btn quiet" href="#plan/ziel">Ziel ändern</a><a class="btn quiet" href="#plan/tage">Tage ändern</a></div>
-    <div class="seg" role="group" aria-label="Grundlage"><button data-act="planmode" data-k="plan" aria-pressed="${!real}">Mein Plan</button><button data-act="planmode" data-k="real" aria-pressed="${real}">Letzte 4 Wochen</button></div>
+    <div class="seg" role="group" aria-label="Grundlage"><button data-act="planmode" data-k="plan" aria-pressed="${!real}">Plan</button><button data-act="planmode" data-k="real" aria-pressed="${real}">Letzte 4 Wochen</button></div>
     ${real ? realPart(plan, aim) : planPart(plan, aim)}
     <h2>So trainierst du für dein Ziel</h2>${items(aim.tips)}
     <p class="muted small">So wird gezählt: Ein Satz zählt voll für Muskeln, die hauptsächlich arbeiten, und halb für Muskeln, die mithelfen. Die Zielwerte sind Richtwerte für gesunde Erwachsene und ersetzen keine Beratung durch Trainer oder Arztpraxis.</p>`;
@@ -117,21 +172,54 @@ function unknownNote(list) {
   return u.length ? `<div class="box">Noch nicht mitgezählt: ${names(u.map(e => esc(e.name)))}. Öffne die Übung und wähle ihre Muskeln aus.</div>` : '';
 }
 
+// Erklärt die Abfolge, zum Beispiel "Woche 1: A, B, A. Woche 2: B, A, B."
+function rhythm(ws, days) {
+  const week = k => [...Array(days)].map((_, i) => esc(ws[(k * days + i) % ws.length].name)).join(', ');
+  const same = days % ws.length === 0, per = days / ws.length;
+  return `${same ? `Jede Woche: ${week(0)}.` : `Woche 1: ${week(0)}.<br>Woche 2: ${week(1)}.`}<br>Jedes Training kommt ${same ? '' : 'im Schnitt '}${fmt(Math.round(per * 10) / 10)}-mal pro Woche dran. So rechnet auch die Bewertung.`;
+}
+
 function planPart(plan, aim) {
-  const sets = planSets(plan), load = planLoad(plan, sets, plan.days), s = suggest(plan);
-  const total = Object.values(sets).reduce((a, b) => a + b, 0), minutes = n => Math.round(n * aim.min / 5) * 5;
-  const after = minutes(Object.values(s.sets).reduce((a, b) => a + b, 0));
+  const ws = plan.workouts, load = planLoad(ws, plan.days), s = suggest(plan), many = ws.length > 1;
+  const after = Math.max(...s.workouts.map(w => minutesOf(plan.aim, totalSets(w))));
   const list = [...(s.days > plan.days ? [['Zweimal pro Woche trainieren', 'statt einmal']] : []),
-    ...s.more.map(({ e, from, to }) => from ? [esc(e.name), `${to} statt ${plural(from, 'Satz', 'Sätze')} pro Training`] : [`${esc(e.name)} aufnehmen`, `${to} Sätze pro Training, ${esc(e.muscle)}`])];
-  return verdict(plan.aim, load, plan.days) + unknownNote(exercises().filter(e => sets[e.id]))
+    ...s.more.map(({ w, e, from, to }) => [esc(e.name) + (from ? '' : ' aufnehmen'), (many ? esc(w.name) + ': ' : '') + (from ? `${to} statt ${plural(from, 'Satz', 'Sätze')}` : `${to} Sätze, ${esc(e.muscle)}`)])];
+  const planned = new Set(ws.flatMap(w => w.ex.map(x => x.id)));
+  return `<h2>${many ? 'Deine Trainings im Wechsel' : 'Dein Training'}</h2>
+      <ul class="list">${ws.map(w => `<li><a href="#planung/${enc(w.id)}"><span>${esc(w.name)}<small>${exNames(w)}</small></span><span class="right"><span class="num">${plural(totalSets(w), 'Satz', 'Sätze')}</span><small>etwa ${minutesOf(plan.aim, totalSets(w))} min</small></span></a></li>`).join('')}</ul>
+      ${many ? `<div class="box"><strong>${plan.days}-mal pro Woche insgesamt</strong><p>${rhythm(ws, plan.days)}</p></div>` : ''}<p class="muted small" style="margin-top:8px">Tippe auf ein Training, um Übungen, Sätze und Reihenfolge zu ändern.</p>
+      <div class="row">${ws.length < MAX_WORKOUTS ? '<button class="btn quiet" data-act="wadd">Training hinzufügen</button>' : ''}<a class="btn quiet" href="#plan/aufteilen">Neu aufteilen</a></div>`
+    + '<h2>Bewertung</h2>' + verdict(plan.aim, load, plan.days) + unknownNote(exercises().filter(e => planned.has(e.id)))
     + (list.length ? `<h2>Vorschläge</h2><ul class="list">${list.map(([a, b]) => `<li><div class="item"><span>${a}<small>${b}</small></span></div></li>`).join('')}</ul>
-      <p class="muted small" style="margin-top:8px">Ein Training dauert dann etwa ${after} Minuten.${after > 75 ? (s.days < 4 ? ' Ist dir das zu lang, trainiere öfter und mache dafür weniger Sätze pro Training.' : ' Ist dir das zu lang, nimm nur die wichtigsten Vorschläge auf.') : ''}</p>
+      <p class="muted small" style="margin-top:8px">${many ? 'Das längste Training' : 'Ein Training'} dauert dann etwa ${after} Minuten.${after > 75 ? ' Ist dir das zu lang, trainiere öfter oder ändere nur einzelne Übungen.' : ''}</p>
+      <p class="muted small">Mehr als 3 Sätze pro Übung schlägt die App nicht vor, weil jeder weitere Satz weniger bringt. Du kannst sie selbst einstellen.</p>
       <button class="btn" data-act="planapply">Vorschläge übernehmen</button>` : '')
-    + muscleBlocks(plan.aim, load)
-    + `<h2>Dein Plan</h2><p class="muted small">Sätze pro Training. Mit 0 nimmst du eine Übung aus dem Plan. Zurzeit ${plural(total, 'Satz', 'Sätze')}, etwa ${minutes(total)} Minuten.</p>
-      <ul class="list">${exercises().map(e => `<li><div class="item${sets[e.id] ? '' : ' off'}"><span>${esc(e.name)}</span><span class="count">
-        <button data-act="plansets" data-id="${esc(e.id)}" data-d="-1" aria-label="${esc(e.name)}: ein Satz weniger"${sets[e.id] ? '' : ' disabled'}>−</button><b>${sets[e.id]}</b>
-        <button data-act="plansets" data-id="${esc(e.id)}" data-d="1" aria-label="${esc(e.name)}: ein Satz mehr"${sets[e.id] < 10 ? '' : ' disabled'}>+</button></span></div></li>`).join('')}</ul>`;
+    + muscleBlocks(plan.aim, load);
+}
+
+let wsort = false;
+function viewWorkout(id) {
+  const w = workoutById(id);
+  if (!w) return go('plan');
+  const inside = new Set(w.ex.map(x => x.id)), rest = exercises().filter(e => !inside.has(e.id)), wid = esc(w.id), n = totalSets(w);
+  const btn = (x, d, label, sign, off) => `<button data-act="wsets" data-w="${wid}" data-id="${esc(x.id)}" data-d="${d}" aria-label="${esc(exName(x.id))}: ${label}"${off ? ' disabled' : ''}>${sign}</button>`;
+  return `<a class="back" href="#plan">‹ Mein Plan</a><h1>${esc(w.name)}</h1>
+    <p class="muted">${plural(w.ex.length, 'Übung', 'Übungen')}, ${plural(n, 'Satz', 'Sätze')}, etwa ${minutesOf(state.plan.aim, n)} Minuten</p>
+    <h2>In diesem Training</h2>
+    ${!w.ex.length ? '<div class="box">Noch keine Übung. Nimm unten eine auf.</div>' : wsort
+      ? `<ol class="tab">${w.ex.map((x, i) => `<li class="r sort"><span>${i + 1}. ${esc(exName(x.id))}</span>
+          <button data-act="wmove" data-w="${wid}" data-i="${i}" data-d="-1" aria-label="${esc(exName(x.id))} nach vorn"${i ? '' : ' disabled'}>↑</button>
+          <button data-act="wmove" data-w="${wid}" data-i="${i}" data-d="1" aria-label="${esc(exName(x.id))} nach hinten"${i < w.ex.length - 1 ? '' : ' disabled'}>↓</button></li>`).join('')}</ol>`
+      : `<ul class="list">${w.ex.map(x => `<li><div class="item"><span>${esc(exName(x.id))}<small>${plural(x.n, 'Satz', 'Sätze')}</small></span><span class="count">${btn(x, -1, x.n > 1 ? 'ein Satz weniger' : 'aus diesem Training nehmen', '−')}<b>${x.n}</b>${btn(x, 1, 'ein Satz mehr', '+', x.n >= 10)}</span></div></li>`).join('')}</ul>
+        <p class="muted small" style="margin:8px 0 0">Mit − bis auf 0 nimmst du eine Übung aus diesem Training.</p>`}
+    ${w.ex.length > 1 ? `<button class="link" data-act="wsort">${wsort ? 'Reihenfolge fertig' : 'Reihenfolge ändern'}</button>` : ''}
+    ${rest.length && !wsort ? `<h2>Nicht in diesem Training</h2><ul class="list">${rest.map(e => {
+      const other = state.plan.workouts.filter(o => o !== w && o.ex.some(x => x.id === e.id)).map(o => esc(o.name));
+      return `<li><div class="item off"><span>${esc(e.name)}<small>${other.length ? 'In ' + names(other) : 'Nicht im Plan'}</small></span><span class="count"><button class="add" data-act="wsets" data-w="${wid}" data-id="${esc(e.id)}" data-d="1" aria-label="${esc(e.name)} aufnehmen">Aufnehmen</button></span></div></li>`;
+    }).join('')}</ul>` : ''}
+    <label class="fieldlabel" for="wname">Name des Trainings</label><input class="field" id="wname" data-w="${wid}" maxlength="30" autocomplete="off" value="${esc(w.name)}">
+    <p></p>${state.plan.workouts.length < MAX_WORKOUTS ? `<button class="btn quiet" data-act="wcopy" data-w="${wid}">Training kopieren</button>` : ''}
+    ${state.plan.workouts.length > 1 ? `<button class="btn quiet" data-act="wdel" data-w="${wid}">Training aus dem Plan löschen</button>` : ''}`;
 }
 
 function realPart(plan, aim) {
@@ -147,23 +235,48 @@ function realPart(plan, aim) {
 
 const quietSave = async () => { undoSnap = null; await save(); };
 const planActions = {
-  async planaim(el) { state.plan = { sets: {}, ...state.plan, aim: el.dataset.k }; await quietSave(); go(state.plan.days ? 'plan' : 'plan/tage'); },
+  async planaim(el) { state.plan = { ...state.plan, aim: el.dataset.k }; await quietSave(); go(state.plan.days ? 'plan' : 'plan/tage'); },
   async plandays(el) { state.plan.days = +el.dataset.k; await quietSave(); go('plan'); },
   planmode(el) { planMode = el.dataset.k; render(true); },
-  async plansets(el) {
-    const { id, d } = el.dataset;
-    state.plan.sets[id] = Math.min(10, Math.max(0, setsOf(state.plan, id) + +d));
+  async plansplit(el) {
+    await change('Plan aufgeteilt', () => { state.plan.workouts = splitPlan(el.dataset.k); });
+    go('plan');
+  },
+  async wadd() {
+    const w = { id: uid(), name: freeName(), ex: [] };
+    await change(`${w.name} hinzugefügt`, () => { state.plan.workouts.push(w); });
+    go('planung/' + enc(w.id));
+  },
+  async wcopy(el) {
+    const w = { ...structuredClone(workoutById(el.dataset.w)), id: uid(), name: freeName() };
+    await change(`Als ${w.name} kopiert`, () => { state.plan.workouts.push(w); });
+    go('planung/' + enc(w.id));
+  },
+  async wdel(el) {
+    const w = workoutById(el.dataset.w);
+    await change(`${w.name} aus dem Plan gelöscht`, () => { state.plan.workouts = state.plan.workouts.filter(x => x !== w); });
+    go('plan');
+  },
+  wsort() { wsort = !wsort; render(true); },
+  async wmove(el) {
+    const e = workoutById(el.dataset.w).ex, i = +el.dataset.i, j = i + +el.dataset.d;
+    [e[i], e[j]] = [e[j], e[i]];
     await quietSave(); render(true);
-    document.querySelector(`[data-act=plansets][data-id="${CSS.escape(id)}"][data-d="${d}"]`)?.focus({ preventScroll: true });
+  },
+  async wsets(el) {
+    const { id, d } = el.dataset, w = workoutById(el.dataset.w), x = w.ex.find(y => y.id === id);
+    if (!x) await change(`${exName(id)} aufgenommen`, () => { w.ex.push({ id, n: 3 }); });
+    else if (x.n + +d < 1) await change(`${exName(id)} aus ${w.name} genommen`, () => { w.ex = w.ex.filter(y => y !== x); });
+    else { x.n = Math.min(10, x.n + +d); await quietSave(); }
+    render(true);
+    document.querySelector(`[data-act=wsets][data-id="${CSS.escape(id)}"][data-d="${d}"]`)?.focus({ preventScroll: true });
   },
   async planapply() {
     await change('Vorschläge übernommen', () => {
       const s = suggest(state.plan);
       state.plan.days = s.days;
-      for (const { e, to } of s.more) {
-        state.plan.sets[e.id] = to;
-        if (e.optional && !state.extra.includes(e.id)) state.extra.push(e.id);
-      }
+      state.plan.workouts = s.workouts;
+      for (const { e } of s.more) if (e.optional && !state.extra.includes(e.id)) state.extra.push(e.id);
     });
     render();
   }

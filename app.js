@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = 8; // bei jeder Änderung zusammen mit CACHE in sw.js erhöhen
+const APP_VERSION = 9; // bei jeder Änderung zusammen mit CACHE in sw.js erhöhen
 
 /* ---------- Speicher (IndexedDB, nur auf diesem Gerät) ---------- */
 const emptyState = () => ({ v: 1, custom: [], notes: {}, steps: {}, sessions: [], active: null, theme: 'gruen', chart: 'trend', plan: null, extra: [] });
@@ -134,28 +134,41 @@ const sortRows = (s, sid) => s.entries.map((e, i) => `<li class="r sort"><span>$
 
 function workTable(s, sid) {
   const pos = s.entries.length + 1, done = new Set(s.entries.map(e => e.exId));
-  const open = exercises().filter(e => !done.has(e.id));
-  return `<ol class="tab">${sorting ? sortRows(s, sid) : entryRows(s, sid) + (open.length ? `<li class="r now"><span>${pos}. Übung unten wählen</span></li>` : '')}</ol>
+  const all = exercises().filter(e => !done.has(e.id)), w = workoutById(s.wid);
+  const planned = w ? w.ex.filter(x => !done.has(x.id) && exById(x.id)) : [], isPlanned = new Set(planned.map(x => x.id));
+  const open = w ? all.filter(e => !isPlanned.has(e.id)) : all;
+  const row = (e, n) => {
+    const hist = history(e.id, s.start), h = similar(hist, pos) || hist.at(-1);
+    return `<li><a href="${setLink(e.id, sid)}"><span>${esc(e.name)}<small>${n ? plural(n, 'Satz', 'Sätze') + ' geplant' : esc(e.muscle)}</small></span>${
+      h ? `<span class="right"><span class="num">${shortSet(h.top)}</span><small>als ${h.pos}. Übung</small></span>` : ''}</a></li>`;
+  };
+  const free = open.length ? `<ul class="list">${open.map(e => row(e)).join('')}</ul>` : '';
+  return `<ol class="tab">${sorting ? sortRows(s, sid) : entryRows(s, sid) + (all.length ? `<li class="r now"><span>${pos}. Übung unten wählen</span></li>` : '')}</ol>
     ${s.entries.length > 1 ? `<button class="link" data-act="sort">${sorting ? 'Reihenfolge fertig' : 'Reihenfolge ändern'}</button>` : ''}
-    ${sorting || !open.length ? '' : `<h2>Übung wählen</h2><ul class="list">${open.map(e => {
-      const hist = history(e.id, s.start), h = similar(hist, pos) || hist.at(-1);
-      return `<li><a href="${setLink(e.id, sid)}"><span>${esc(e.name)}<small>${esc(e.muscle)}</small></span>${
-        h ? `<span class="right"><span class="num">${shortSet(h.top)}</span><small>als ${h.pos}. Übung</small></span>` : ''}</a></li>`;
-    }).join('')}</ul>`}`;
+    ${sorting ? '' : !w ? (free && `<h2>Übung wählen</h2>${free}`) : `<h2>${planned.length ? 'Noch geplant' : 'Alles Geplante ist erledigt'}</h2>
+      ${planned.length ? `<ul class="list">${planned.map(x => row(exById(x.id), x.n)).join('')}</ul>` : ''}
+      ${free && `<details><summary>Andere Übung machen</summary>${free}</details>`}`}
+    ${!sorting && state.plan?.workouts ? `<label class="fieldlabel" for="wsel">Training aus deinem Plan</label><select class="field" id="wsel" data-sid="${esc(sid)}"><option value="">Ohne Plan</option>${state.plan.workouts.map(o => `<option value="${esc(o.id)}"${o === w ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</select>` : ''}`;
 }
 
 function viewTraining() {
   const a = state.active;
   if (!a) {
     const last = [...state.sessions].sort((x, y) => y.start - x.start).slice(0, 5);
+    const next = nextWorkout(), others = (state.plan?.workouts || []).filter(w => w !== next);
     return `<h1>Training</h1>
       ${isIos() && !standalone() && !window.DEMO ? '<div class="box">Installiere die App, bevor du Trainings einträgst: Tippe in Safari auf Teilen und dann auf „Zum Home-Bildschirm“. Die installierte App hat einen eigenen Speicher.</div>' : ''}
       <p class="muted">${last.length ? `Letztes Training: ${day(last[0].start)}` : 'Starte dein erstes Training und wähle die Übungen in der Reihenfolge, in der du sie machst.'}</p>
-      <button class="btn" data-act="start">Training starten</button>
+      ${next ? `<div class="box"><strong>${others.length ? 'Als Nächstes: ' : ''}${esc(next.name)}</strong><p class="muted small">${exNames(next)}</p></div>
+      <button class="btn" data-act="start" data-w="${esc(next.id)}">${esc(next.name)} starten</button>
+      <h2>Oder etwas anderes</h2><ul class="list">${others.map(w => `<li><button class="pickrow" data-act="start" data-w="${esc(w.id)}"><span>${esc(w.name)} starten<small>${exNames(w)}</small></span></button></li>`).join('')}
+        <li><button class="pickrow" data-act="start"><span>Ohne Plan starten<small>Übungen frei wählen</small></span></button></li></ul><p></p>
+      <a class="btn quiet" href="#plan">Plan ändern</a>`
+        : `<button class="btn" data-act="start">Training starten</button><a class="btn quiet" href="#plan">Trainingsplan erstellen</a>`}
       <button class="btn quiet" data-act="backfill">Training nachtragen</button>
       ${last.length ? `<h2>Letzte Trainings</h2>${sessionList(last)}` : ''}`;
   }
-  return `<h1>Training läuft</h1>
+  return `<h1>${workoutById(a.wid) ? esc(workoutById(a.wid).name) : 'Training'} läuft</h1>
     <div class="split muted"><span>${day(a.start)}</span><span id="rest" class="best"></span></div>
     ${workTable(a, '')}<h2></h2>
     ${a.entries.length ? '<button class="btn" data-act="finish">Training beenden</button>' : ''}
@@ -201,10 +214,10 @@ function viewSet(id, sid) {
   }
   const data = `data-id="${esc(id)}" data-sid="${esc(sid)}"`;
   const canFig = Figure.has(id), showFig = canFig && (figOpen ?? (!sets.length && !sid));
-  const taken = new Set(s.entries.map(e => e.exId));
+  const taken = new Set(s.entries.map(e => e.exId)), goal = workoutById(s.wid)?.ex.find(x => x.id === id)?.n;
   return `<a class="back" href="${sid ? '#bearbeiten/' + enc(sid) : '#training'}">‹ ${sid ? 'Training bearbeiten' : 'Zum Training'}</a>
     <h1>${esc(ex.name)}</h1>
-    <div class="split muted"><span>${pos}. Übung im Training</span><span id="rest" class="best"></span></div>
+    <div class="split muted"><span>${pos}. Übung im Training${goal ? `, ${plural(goal, 'Satz', 'Sätze')} geplant` : ''}</span><span id="rest" class="best"></span></div>
     ${showFig ? Figure.html(id, esc(ex.name)) : ''}
     ${canFig ? `<button class="link" data-act="fig" data-open="${showFig ? '' : 1}">${showFig ? 'Bewegung ausblenden' : 'Bewegung zeigen'}</button>` : ''}
     ${state.notes[id] ? `<p><strong>Notiz:</strong> ${esc(state.notes[id])}</p>` : ''}
@@ -234,7 +247,7 @@ const guide = ex => `<h2>Startposition</h2>${items(ex.start)}<h2>Bewegung</h2>${
 /* ---------- Übungen ---------- */
 function viewExercises() {
   return `<h1>Übungen</h1><p class="muted">Bewegung, Hinweise und Notizen</p>
-    <a class="btn quiet" href="#plan">${state.plan?.days ? 'Planbewertung ansehen' : 'Trainingsplan bewerten'}</a><p></p>
+    <a class="btn quiet" href="#plan">${state.plan?.workouts ? 'Mein Plan' : 'Trainingsplan erstellen'}</a><p></p>
     <ul class="list">${exercises().map(e => `<li><a href="#uebung/${enc(e.id)}"><span>${esc(e.name)}<small>${esc(e.muscle)}</small></span></a></li>`).join('')}</ul>
     <h2>Eigene Übung</h2>
     <form data-form="custom">
@@ -343,7 +356,7 @@ function chartWeeks() {
 
 /* ---------- Fortschritt ---------- */
 function sessionList(list) {
-  return `<ul class="list">${list.map(s => `<li><a href="#einheit/${enc(s.id)}"><span>${day(s.start)}<small>${s.entries.map(e => esc(exName(e.exId))).join(', ') || 'Noch keine Übungen'}</small></span></a></li>`).join('')}</ul>`;
+  return `<ul class="list">${list.map(s => `<li><a href="#einheit/${enc(s.id)}"><span>${day(s.start)}<small>${s.wname ? esc(s.wname) + ': ' : ''}${s.entries.map(e => esc(exName(e.exId))).join(', ') || 'Noch keine Übungen'}</small></span></a></li>`).join('')}</ul>`;
 }
 function viewProgress() {
   const all = [...state.sessions].sort((a, b) => b.start - a.start);
@@ -373,7 +386,7 @@ function viewSession(sid) {
   if (!sid || !s) return go('fortschritt');
   const min = Math.round((s.end - s.start) / 60000);
   return `<a class="back" href="#fortschritt">‹ Fortschritt</a><h1>${day(s.start)}</h1>
-    <p class="muted">${plural(s.entries.length, 'Übung', 'Übungen')}${min > 0 ? ` in ${plural(min, 'Minute', 'Minuten')}` : ''}</p>
+    <p class="muted">${s.wname ? esc(s.wname) + ', ' : ''}${plural(s.entries.length, 'Übung', 'Übungen')}${min > 0 ? ` in ${plural(min, 'Minute', 'Minuten')}` : ''}</p>
     <ol class="tab">${entryRows(s, sid, true)}</ol>
     <p class="muted small" style="margin-top:8px">Verglichen wird mit dem vorherigen Training an ähnlicher Position.</p>
     <a class="btn quiet" href="#bearbeiten/${enc(sid)}">Training bearbeiten</a>
@@ -404,7 +417,7 @@ function applyTheme() {
 /* ---------- Navigation ---------- */
 const ROUTES = {
   training: [viewTraining, 'training'], satz: [viewSet, 'training'],
-  uebungen: [viewExercises, 'uebungen'], uebung: [viewExercise, 'uebungen'], plan: [viewPlan, 'uebungen'],
+  uebungen: [viewExercises, 'uebungen'], uebung: [viewExercise, 'uebungen'], plan: [viewPlan, 'uebungen'], planung: [viewWorkout, 'uebungen'],
   fortschritt: [viewProgress, 'fortschritt'], verlauf: [viewHistory, 'fortschritt'], einheit: [viewSession, 'fortschritt'],
   bearbeiten: [viewEdit, 'fortschritt'], mehr: [viewMore, 'mehr']
 };
@@ -431,7 +444,7 @@ function render(keepScroll) {
   if (keepScroll !== true && keepScroll !== 'start') $('#main').focus({ preventScroll: true });
 }
 addEventListener('hashchange', () => {
-  draft = editIdx = figOpen = null; sorting = false;
+  draft = editIdx = figOpen = null; sorting = wsort = false;
   // Leere nachgetragene Trainings nicht aufheben
   const keep = state.sessions.filter(s => s.entries.length || parts().includes(s.id));
   if (keep.length !== state.sessions.length) { state.sessions = keep; save(); }
@@ -474,7 +487,7 @@ const actions = {
     if (await save()) toast('Rückgängig gemacht');
     render(true);
   },
-  async start() { state.active = { id: uid(), start: Date.now(), entries: [] }; await save(); render(); },
+  async start(el) { const w = workoutById(el?.dataset.w); state.active = { id: uid(), start: Date.now(), entries: [], ...(w ? { wid: w.id, wname: w.name } : {}) }; await save(); render(); },
   async backfill() {
     const s = { id: uid(), start: Date.now(), end: Date.now(), entries: [] };
     state.sessions.push(s); await save(); go('bearbeiten/' + enc(s.id));
@@ -487,7 +500,7 @@ const actions = {
     const a = state.active;
     await change('Training gespeichert', () => {
       const lastSet = Math.max(...a.entries.flatMap(e => e.sets.map(s => s.t || 0)));
-      state.sessions.push({ id: a.id, start: a.start, end: a.end || Math.max(lastSet, a.start), entries: a.entries });
+      state.sessions.push({ id: a.id, start: a.start, end: a.end || Math.max(lastSet, a.start), entries: a.entries, ...(a.wid ? { wid: a.wid, wname: a.wname } : {}) });
       state.active = null;
     });
     go('einheit/' + enc(a.id));
@@ -539,7 +552,7 @@ const actions = {
   },
   async delex(el) {
     const id = el.dataset.id;
-    await change('Übung entfernt', () => { state.custom = state.custom.filter(e => e.id !== id); state.extra = state.extra.filter(x => x !== id); if (state.plan) delete state.plan.sets[id]; delete state.notes[id]; delete state.steps[id]; });
+    await change('Übung entfernt', () => { state.custom = state.custom.filter(e => e.id !== id); state.extra = state.extra.filter(x => x !== id); state.plan?.workouts?.forEach(w => { w.ex = w.ex.filter(x => x.id !== id); }); delete state.notes[id]; delete state.steps[id]; });
     go('uebungen');
   },
   async delsession(el) {
@@ -590,6 +603,16 @@ document.addEventListener('change', async e => {
     await change(`Sätze gehören jetzt zu ${exName(to)}`, () => { ctx(sid).entries.find(x => x.exId === id).exId = to; });
     go(setLink(to, sid).slice(1));
   }
+  if (el.id === 'wsel') {
+    const w = workoutById(el.value), s = ctx(sid);
+    await change(w ? `Gehört jetzt zu ${w.name}` : 'Ohne Plan', () => { if (w) { s.wid = w.id; s.wname = w.name; } else { delete s.wid; delete s.wname; } });
+    render(true);
+  }
+  if (el.id === 'wname') {
+    const w = workoutById(el.dataset.w), name = el.value.trim();
+    if (w && name) await change('Name gespeichert', () => { w.name = name; });
+    render(true);
+  }
   if (el.id === 'when') {
     const t = new Date(el.value).getTime(), s = ctx(sid);
     if (!Number.isFinite(t) || t > Date.now()) { toast('Wähle ein Datum, das nicht in der Zukunft liegt.'); el.value = localInput(s.start); return; }
@@ -620,7 +643,7 @@ function cleanBackup(d) {
   const session = s => {
     need(isObj(s) && Array.isArray(s.entries));
     return {
-      id: str(s.id, 60), start: time(s.start), ...(s.end ? { end: time(s.end) } : {}),
+      id: str(s.id, 60), start: time(s.start), ...(s.end ? { end: time(s.end) } : {}), ...(s.wid ? { wid: str(s.wid, 60), wname: str(s.wname || '', 30) } : {}),
       entries: s.entries.map(e => {
         need(isObj(e) && Array.isArray(e.sets) && e.sets.length);
         return { exId: str(e.exId, 60), sets: e.sets.map(x => {
@@ -638,8 +661,10 @@ function cleanBackup(d) {
     theme: THEMES[d.theme] ? d.theme : 'gruen', chart: CHARTS[d.chart] ? d.chart : 'trend',
     custom: d.custom.map(c => { need(isObj(c)); return { id: str(c.id, 60), name: str(c.name, 40), muscle: str(c.muscle || '', 60), custom: true, hits: Object.fromEntries(Object.keys(isObj(c.hits) ? c.hits : {}).filter(m => Object.hasOwn(MUSCLES, m)).map(m => [m, 1])) }; }),
     extra: OPTIONAL_EXERCISES.map(e => e.id).filter(id => Array.isArray(d.extra) && d.extra.includes(id)),
-    plan: isObj(d.plan) && Object.hasOwn(AIMS, d.plan.aim) && [1, 2, 3, 4].includes(d.plan.days)
-      ? { aim: d.plan.aim, days: d.plan.days, sets: map(d.plan.sets, v => { need(Number.isInteger(v) && v >= 0 && v <= 10); return v; }) } : null,
+    plan: isObj(d.plan) && Object.hasOwn(AIMS, d.plan.aim) && [1, 2, 3, 4, 5, 6].includes(d.plan.days)
+      ? { aim: d.plan.aim, days: d.plan.days, ...(Array.isArray(d.plan.workouts) && d.plan.workouts.length
+        ? { workouts: d.plan.workouts.slice(0, MAX_WORKOUTS).map(w => { need(isObj(w) && Array.isArray(w.ex)); return { id: str(w.id, 60), name: str(w.name, 30), ex: w.ex.map(x => { need(isObj(x) && Number.isInteger(x.n) && x.n >= 1 && x.n <= 10); return { id: str(x.id, 60), n: x.n }; }) }; }) }
+        : { sets: map(d.plan.sets, v => { need(Number.isInteger(v) && v >= 0 && v <= 10); return v; }) }) } : null,
     notes: map(d.notes, v => str(v, 500)),
     steps: map(d.steps, v => { need(Number.isFinite(v) && v > 0 && v <= 50); return v; })
   };
@@ -649,16 +674,17 @@ async function importFile(file) {
   try { next = cleanBackup(JSON.parse(await file.text())); }
   catch { return toast('Das ist keine gültige Sicherung dieser App.'); }
   if (!await ask(`Sicherung mit ${plural(next.sessions.length, 'Training', 'Trainings')} laden? Alle jetzigen Daten auf diesem Gerät werden ersetzt.`, 'Ersetzen')) return;
-  await change('Sicherung geladen', () => { state = next; });
+  await change('Sicherung geladen', () => { state = next; state.plan = upgradePlan(state.plan); });
   render();
 }
 
 /* ---------- Start ---------- */
 (async () => {
-  if (window.DEMO) { state = { ...emptyState(), ...window.DEMO }; render(); return; }
+  if (window.DEMO) { state = { ...emptyState(), ...window.DEMO }; state.plan = upgradePlan(state.plan); render(); return; }
   try {
     db = await openDb();
     state = { ...emptyState(), ...await loadState() };
+    state.plan = upgradePlan(state.plan);
   } catch {
     $('#main').innerHTML = '<h1>Speicher nicht verfügbar</h1><p>Die App kann hier keine Daten speichern. Öffne sie außerhalb des privaten Modus.</p>';
     return;

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="gruen">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Training</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#050907">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="main" tabindex="-1"></main>
+<nav id="tabs" aria-label="Bereiche">
+  <a href="#training">Training</a>
+  <a href="#uebungen">Übungen</a>
+  <a href="#fortschritt">Fortschritt</a>
+  <a href="#mehr">Mehr</a>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"><form method="dialog"><p id="dlg-text"></p><div class="row"><button value="no" class="btn quiet">Abbrechen</button><button value="yes" class="btn" id="dlg-yes"></button></div></form></dialog>
+<input type="file" id="import-file" accept=".json,application/json" hidden>
+<script src="exercises.js"></script>
+<script src="figure.js"></script>
+<script src="plan.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

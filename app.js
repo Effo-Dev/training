@@ -247,7 +247,7 @@ function viewExercise(id) {
   if (!ex) return go('uebungen');
   const used = [...state.sessions, ...(state.active ? [state.active] : [])].some(s => s.entries.some(e => e.exId === id));
   return `<a class="back" href="#uebungen">‹ Alle Übungen</a><h1>${esc(ex.name)}</h1><p class="muted">${esc(ex.muscle)}</p>
-    ${Figure.has(id) ? Figure.html(id, esc(ex.name)) + '<p class="muted small" style="margin-top:8px">Die farbigen Stellen zeigen die Muskeln, die hauptsächlich arbeiten.</p>' : ''}
+    ${Figure.has(id) ? Figure.html(id, esc(ex.name)) + '<p class="muted small" style="margin-top:8px">Kräftig gefärbte Muskeln arbeiten hauptsächlich, blasse helfen mit. Im Standbild unten zeigt die gelbe Linie den Weg der Bewegung.</p>' : ''}
     ${ex.custom ? '' : guide(ex)}
     ${ex.custom ? `<fieldset class="hits"><legend>Welche Muskeln trainiert die Übung hauptsächlich?</legend>${Object.entries(MUSCLES).map(([m, [n]]) => `<label><input type="checkbox" data-hit="${m}" data-id="${esc(id)}"${ex.hits?.[m] ? ' checked' : ''}>${n}</label>`).join('')}</fieldset>` : ''}
     <label class="fieldlabel" for="note">Deine Notiz</label>

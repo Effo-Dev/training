@@ -80,24 +80,31 @@ button { cursor: pointer; }
 
 /* Bewegungsgrafik */
 .fig { position: relative; margin: 12px 0 0; background: var(--surface); border-radius: 16px; overflow: hidden; }
-.fig svg { display: block; width: 100%; height: 218px; }
+.fig svg { display: block; width: 100%; height: 250px; }
 .fig figcaption { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 14px 4px; font-weight: 600; }
 .fignote { position: absolute; left: 14px; top: 10px; font-size: 15px; color: var(--muted); }
-.fig path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.f-body { stroke: #B9C7C1; } .f-body.f-fill { fill: #B9C7C1; stroke: none; }
-.f-edge { stroke: var(--surface); } .f-edgefill { fill: var(--surface); }
-.f-muscle { stroke: var(--a); } .f-muscle.f-fill { fill: var(--a); stroke: none; }
-.f-pad { stroke: #4B5C54; } .f-pad.f-fill { fill: #4B5C54; stroke: none; }
-.f-bar { stroke: #66776F; } .f-cable { stroke: #93A59D; } .f-floor { stroke: var(--line); }
-.f-plate { fill: #4B5C54; } .f-pin, .f-grip { fill: var(--b); }
-[data-theme=gelb] .f-body { stroke: #C4C4BE; } [data-theme=gelb] .f-body.f-fill { fill: #C4C4BE; }
+.fig path[stroke-width] { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.f-edge { stroke: #0B1210; stroke-width: .9; stroke-linejoin: round; }
+.f-skin { fill: #CFAE96; } .f-far { fill: #7D6759; } .f-shade { fill: #6E4C3A; opacity: .32; } .f-light { fill: #FFF1E4; opacity: .2; }
+.f-lip { stroke: #7A5745; } .f-thumb { stroke: #DDBEA7; } .f-ear { fill: #B98F76; } .f-eye { fill: #2A1D17; }
+.f-hair { fill: #5B4334; } .f-hairline { stroke: #7C5F4C; }
+.f-short { fill: #41566B; } .f-shortfar { fill: #2B3947; } .f-shoe { fill: #E4E8E8; } .f-shoefar { fill: #8D9595; } .f-sole { stroke: #6E7A7C; }
+.f-mus { fill: var(--a); stroke: #06120A; stroke-width: .5; } .f-fib { stroke: #06120A; opacity: .45; }
+.f-steel0 { stroke: #0B1210; } .f-steel1 { stroke: #76858A; } .f-steel2 { stroke: #B9C6CA; opacity: .7; } .f-chrome { stroke: #C3CED1; } .f-chromefill { fill: #C3CED1; }
+.f-cable { stroke: #AEBBBE; } .f-pad0 { stroke: #0B1210; } .f-pad1 { stroke: #46525A; } .f-pad2 { stroke: #74838C; opacity: .75; } circle.f-pad0, .f-pad0f { fill: #1E272B; } circle.f-pad1 { fill: #46525A; } .f-pad2f { fill: #74838C; }
+.f-plate { fill: #57646A; } .f-platehi { stroke: #94A3A8; stroke-width: .8; fill: none; } .f-hole { fill: #0B1210; } .f-plateface { stroke: #8B999D; } .f-step { fill: #46525A; }
+.f-pin { stroke: var(--b); } .f-pinfill, .f-grip { fill: var(--b); } .f-gripbar { stroke: #20282B; }
+.f-wheel0 { fill: #20292D; stroke: #0B1210; stroke-width: .8; } .f-wheel1 { fill: #6B7A80; }
+.f-rope0 { stroke: #0B1210; } .f-rope0f { fill: #20282B; } .f-rope1 { stroke: #C9BFA6; } .f-rope2 { stroke: #8A7F66; stroke-dasharray: 1 3.4; }
+.f-floor { stroke: var(--line); stroke-width: 2; } .f-shadow { fill: #000; opacity: .45; }
+.f-trail { stroke: var(--b); stroke-dasharray: 1.5 4; } .f-trailtip { fill: var(--b); stroke: #0B1210; stroke-width: .6; } .f-guide { stroke: var(--b); stroke-dasharray: 1.5 5; opacity: .7; }
 
 .guide { padding-left: 20px; margin: 0; } ol.guide { padding-left: 24px; } .guide li { margin-bottom: 7px; }
 .field { width: 100%; min-height: 50px; padding: 12px; border: 1.5px solid var(--muted); border-radius: 12px; background: var(--surface); }
 .fieldlabel { display: block; margin: 16px 0 6px; font-weight: 600; }
 textarea.field { min-height: 84px; resize: vertical; }
 
-.fig.still { margin: 0 0 10px; } .fig.still svg { height: 170px; }
+.fig.still { margin: 0 0 10px; } .fig.still svg { height: 230px; }
 /* Planbewertung */
 .pickrow { display: flex; width: 100%; min-height: 64px; padding: 11px 14px; border: 0; background: none; text-align: left; align-items: center; border-radius: 16px; }
 .pickrow[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--a); }

@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = 7; // bei jeder Änderung zusammen mit CACHE in sw.js erhöhen
+const APP_VERSION = 8; // bei jeder Änderung zusammen mit CACHE in sw.js erhöhen
 
 /* ---------- Speicher (IndexedDB, nur auf diesem Gerät) ---------- */
 const emptyState = () => ({ v: 1, custom: [], notes: {}, steps: {}, sessions: [], active: null, theme: 'gruen', chart: 'trend', plan: null, extra: [] });
@@ -419,12 +419,16 @@ function render(keepScroll) {
   applyTheme();
   const html = view(id, sid);
   if (html === null) return;
+  // Tastatur sauber schließen, bevor das Eingabefeld verschwindet
+  if (document.activeElement?.matches('input, textarea, select')) document.activeElement.blur();
+  const top = $('#main').scrollTop;
   $('#main').innerHTML = html;
+  $('#main').scrollTop = keepScroll === true ? top : 0;
   const active = name === 'satz' && sid ? 'fortschritt' : tab;
   document.querySelectorAll('#tabs a').forEach(a => a.hash === '#' + active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   Figure.mount($('#main'));
   tick();
-  if (keepScroll !== true) { scrollTo(0, 0); if (keepScroll !== 'start') $('#main').focus({ preventScroll: true }); }
+  if (keepScroll !== true && keepScroll !== 'start') $('#main').focus({ preventScroll: true });
 }
 addEventListener('hashchange', () => {
   draft = editIdx = figOpen = null; sorting = false;
@@ -503,7 +507,7 @@ const actions = {
   },
   pick(el) { const i = +el.dataset.i; editIdx = editIdx === i ? null : i; draft = null; render(true); },
   cancel() { editIdx = null; draft = null; render(true); },
-  fig(el) { figOpen = !!el.dataset.open; render(true); if (figOpen) scrollTo(0, 0); },
+  fig(el) { figOpen = !!el.dataset.open; render(true); if (figOpen) $('#main').scrollTop = 0; },
   figplay(el) { el.closest('.fig').toggle(); },
   async putset(el) {
     if (!readInput($('#in-w'))) return toast('Gib ein Gewicht zwischen 0 und 1000 kg ein.');
@@ -572,6 +576,8 @@ document.addEventListener('keydown', e => {
   const el = e.target.closest?.('.mark');
   if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); actions.mark(el); }
 });
+// iOS verschiebt die Seite für die Tastatur und setzt sie nicht immer zurück
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches('input, textarea, select')) scrollTo(0, 0); }, 50));
 document.addEventListener('focusin', e => { if (e.target.matches('.pad input')) e.target.select(); });
 document.addEventListener('input', e => { if (e.target.matches('.pad input')) readInput(e.target); });
 document.addEventListener('change', async e => {

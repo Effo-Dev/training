@@ -23,6 +23,16 @@ const STANDARD_EXERCISES = [
     breath: 'Beim Beugen ausatmen, beim Zurückführen einatmen.'
   },
   {
+    id: 'beinstrecker', name: 'Beinstrecker', muscle: 'Oberschenkelvorderseite', step: 2.5, hits: { quad: 1 },
+    start: ['Lehne so einstellen, dass der Rücken ganz anliegt und die Kniekehlen an der Sitzkante sind.', 'Die Kniegelenke liegen genau auf Höhe der Drehachse des Geräts.', 'Das Fußpolster liegt knapp über dem Sprunggelenk auf dem Schienbein.', 'Knie etwa 90 Grad gebeugt, Hände an die seitlichen Griffe.'],
+    move: ['Unterschenkel in einem gleichmäßigen Bogen nach vorn oben strecken.', 'Nur die Unterschenkel bewegen sich, die Oberschenkel bleiben auf dem Sitz.', 'Zehen locker nach oben zeigen lassen.'],
+    end: ['Die Beine sind fast ganz gestreckt, die Unterschenkel stehen etwa waagerecht.', 'Die Knie nicht mit Schwung in die Streckung schlagen.', 'Gesäß und Rücken liegen noch am Polster. Vorderen Oberschenkel etwa eine Sekunde fest anspannen.'],
+    back: ['In 2 bis 3 Sekunden senken, bis die Knie wieder etwa 90 Grad gebeugt sind.', 'Umkehren, bevor sich das Gewicht absetzt.'],
+    feel: 'Vorderseite der Oberschenkel bis knapp über das Knie. Bei Druck oder Schmerz im Knie weniger Gewicht nehmen und den Weg verkürzen.',
+    avoid: ['Das Gewicht mit Schwung hochreißen.', 'Gesäß vom Sitz abheben oder ins Hohlkreuz gehen.', 'Das Gewicht auf dem Rückweg fallen lassen.', 'Das Fußpolster auf den Fußrücken rutschen lassen.'],
+    breath: 'Beim Strecken ausatmen, beim Senken einatmen.'
+  },
+  {
     id: 'brustpresse', name: 'Brustpresse', muscle: 'Brust, vordere Schulter, Trizeps', step: 2.5, hits: { brust: 1, schulterv: .5, trizeps: .5 },
     start: ['Sitz so einstellen, dass die Griffe auf Höhe der mittleren Brust sind.', 'Schulterblätter nach hinten unten ziehen und dort lassen. Zwischen unterem Rücken und Polster bleibt eine kleine natürliche Lücke.', 'Füße fest auf den Boden, Hinterkopf ans Polster.', 'Handgelenke gerade, der Griff liegt über dem Handballen.'],
     move: ['Griffe gleichmäßig nach vorn drücken.', 'Die Ellbogen laufen etwa 45 bis 70 Grad vom Körper entfernt, also etwas unter Schulterhöhe.', 'Unterarme bleiben in Druckrichtung hinter den Griffen.'],

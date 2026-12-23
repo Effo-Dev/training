@@ -192,6 +192,12 @@ const Figure = (() => {
       return { p, x: 160, back: stack(16, t) + foot(84, 236) + bar(v(120, 150), v(120, 210)) + bar(v(206, 150), v(206, 210)) + bar(v(120, 178), v(100, 178)) + cable(v(216, 141), v(60, 205), v(34, 205)) + pad(v(98, 143), v(150, 146), 11) + pad(v(156, 146), v(203, 149), 11) + wheel(k, 9),
         front: bar(k, add(k, d, 24), rl) + roll(rl) + wheel(k, 5), held: bar(v(100, 164), v(100, 180)) };
     } },
+    beinstrecker: { say: ['Beine strecken, ausatmen', 'Langsam senken, einatmen'], mus: ['quad'], help: [], track: 'ankle', draw(t) {
+      const hip = v(134, 146), sh = v(124, 89), k = v(180, 147), d = dir(num(97, 4, t)), fr = v(d.y, -d.x), ankle = add(k, d, LEN.shin), rl = add(add(k, d, 34), fr, 12.5);
+      const p = { hip, sh, knee: k, ankle, foot: norm(add(fr, d, .3)), hand: v(146, 163), far: v(4, -3), farArm: v(5, -2) }; p.elbow = elbow(sh, p.hand);
+      return { p, x: 150, back: stack(18, t) + cable(v(180, 156), v(120, 204), v(36, 204)) + chair(p) + bar(v(146, 172), v(180, 172), v(180, 147)) + wheel(k, 9),
+        front: bar(k, add(add(k, d, 16), fr, -3), add(k, d, 26), rl) + roll(rl) + wheel(k, 5), held: bar(v(146, 172), v(146, 157)) };
+    } },
     brustpresse: { say: ['Nach vorn drücken, ausatmen', 'Langsam zurück, einatmen'], mus: ['chest'], help: ['triceps', 'delt'], draw(t) {
       const p = seated(v(136, 160), v(131, 102)); p.hand = mix(v(153, 114), v(188, 112), t); p.elbow = elbow(p.sh, p.hand); p.farArm = v(5, -3);
       const top = v(172, 22), kn = add(p.hand, v(9, -26));

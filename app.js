@@ -1,4 +1,5 @@
 'use strict';
+const APP_VERSION = 7; // bei jeder Änderung zusammen mit CACHE in sw.js erhöhen
 
 /* ---------- Speicher (IndexedDB, nur auf diesem Gerät) ---------- */
 const emptyState = () => ({ v: 1, custom: [], notes: {}, steps: {}, sessions: [], active: null, theme: 'gruen', chart: 'trend', plan: null, extra: [] });
@@ -391,7 +392,8 @@ function viewMore() {
     <h2>Datensicherung</h2>
     <p class="muted small">Deine Daten liegen nur auf diesem Gerät. Wenn du die App löschst, sind sie weg. Sichere sie regelmäßig in „Dateien“.</p>
     <button class="btn quiet" data-act="export">Daten sichern</button>
-    <button class="btn quiet" data-act="import">Sicherung laden</button>`;
+    <button class="btn quiet" data-act="import">Sicherung laden</button>
+    <p class="muted small" style="margin-top:20px">Version ${APP_VERSION}</p>`;
 }
 function applyTheme() {
   const k = THEMES[state.theme] ? state.theme : 'gruen';
@@ -422,7 +424,7 @@ function render(keepScroll) {
   document.querySelectorAll('#tabs a').forEach(a => a.hash === '#' + active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   Figure.mount($('#main'));
   tick();
-  if (keepScroll !== true) { scrollTo(0, 0); $('#main').focus({ preventScroll: true }); }
+  if (keepScroll !== true) { scrollTo(0, 0); if (keepScroll !== 'start') $('#main').focus({ preventScroll: true }); }
 }
 addEventListener('hashchange', () => {
   draft = editIdx = figOpen = null; sorting = false;
@@ -566,6 +568,7 @@ document.addEventListener('click', e => {
   if (el) actions[el.dataset.act](el);
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Tab') document.documentElement.dataset.kbd = '';
   const el = e.target.closest?.('.mark');
   if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); actions.mark(el); }
 });
@@ -654,7 +657,17 @@ async function importFile(file) {
     $('#main').innerHTML = '<h1>Speicher nicht verfügbar</h1><p>Die App kann hier keine Daten speichern. Öffne sie außerhalb des privaten Modus.</p>';
     return;
   }
-  render();
+  render('start');
   navigator.storage?.persist?.().catch(() => {});
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!('serviceWorker' in navigator)) return;
+  // Neue Version: sofort neu laden, solange noch nichts angetippt wurde, sonst beim nächsten Öffnen
+  let touched = false, had = !!navigator.serviceWorker.controller;
+  addEventListener('pointerdown', () => { touched = true; }, { capture: true });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had) { had = true; return; }
+    if (touched) toast('Neue Version geladen. Sie startet beim nächsten Öffnen.'); else location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { touched = false; reg.update().catch(() => {}); } });
+  }).catch(() => {});
 })();

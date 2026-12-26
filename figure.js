@@ -21,7 +21,7 @@ const Figure = (() => {
   }
   function paintStill(cv, id) {
     const r = paint(cv, id, 1, 0, false), ex = MOVES[id]; if (!r || ex.track === '') return;
-    const key = (ex.track || 'G') + (ex.one || (ex.cam[0] > 0 ? 'L' : 'R')), x = cv.getContext('2d'), k = cv.width / cv.clientWidth, p = Array.from({ length: 25 }, (_, i) => r.px(Fig3D.solve(ex.pose(i / 24, false))[key]));
+    const key = ex.track?.length > 1 ? ex.track : (ex.track || 'G') + (ex.one || (ex.cam[0] > 0 ? 'L' : 'R')), x = cv.getContext('2d'), k = cv.width / cv.clientWidth, p = Array.from({ length: 25 }, (_, i) => r.px(Fig3D.solve(ex.pose(i / 24, false))[key]));
     const a = p[24], b = p[20], l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, u = [(a[0] - b[0]) / l, (a[1] - b[1]) / l], q = (f, s) => [a[0] + (u[0] * f - u[1] * s) * k, a[1] + (u[1] * f + u[0] * s) * k];
     const path = () => { x.beginPath(); p.forEach((c, i) => i ? x.lineTo(...c) : x.moveTo(...c)); x.stroke(); };
     x.lineJoin = x.lineCap = 'round'; x.strokeStyle = 'rgba(5,9,7,.75)'; x.lineWidth = 6 * k; path(); x.strokeStyle = x.fillStyle = '#f4ff3a'; x.lineWidth = 2.6 * k; path();

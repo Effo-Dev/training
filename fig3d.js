@@ -29,7 +29,7 @@ const Fig3D = (() => {
   function solve(p) {
     const { J, FING } = rig, T = {}, r = k => (p[k] || 0) * RAD, o = {};
     T.pelvis = place(mm(Rz(p.yaw || 0), mm(Ry(p.side || 0), Rx(p.lean || 0))), HIP, p.hip);
-    T.spine = comp(T.pelvis, comp(about([1, 0, 0], r('spine'), J.L), about([0, 0, 1], r('twist') * .4, J.L))); T.chest = comp(T.spine, comp(about([1, 0, 0], r('chest'), J.M), about([0, 0, 1], r('twist') * .6, J.M)));
+    T.spine = comp(T.pelvis, comp(about([0, 1, 0], r('bend') * .5, J.L), comp(about([1, 0, 0], r('spine'), J.L), about([0, 0, 1], r('twist') * .4, J.L)))); T.chest = comp(T.spine, comp(about([0, 1, 0], r('bend') * .5, J.M), comp(about([1, 0, 0], r('chest'), J.M), about([0, 0, 1], r('twist') * .6, J.M))));
     T.neck = comp(T.chest, about([1, 0, 0], r('neck'), J.N)); T.head = comp(T.neck, about([1, 0, 0], r('head'), J.C));
     for (const s of ['R', 'L']) {
       const B = {}; for (const k in T) B[k] = s === 'R' ? T[k] : conj(T[k]);
@@ -52,12 +52,12 @@ const Fig3D = (() => {
       FING.forEach((F, i) => { let M = B.hand; [0, 1, 2].forEach(k => { const d = norm(sub(F[k + 1], F[k])), pn = i ? [0, -1, 0] : [.78, -.62, .1]; M = comp(M, about(cross(d, pn), C[i ? 1 : 0][k] * RAD, F[k])); B[`f${i}${k}`] = M; }); });
       // Bein
       const H = ap(B.pelvis, J.H), th = sub(J.K, J.H), sh = sub(J.A, J.K), gp = g.pole || [-.12, -1, .2]; let K, A, R, side;
-      if (g.th) { K = add(H, norm(g.th), len(th)); A = add(K, norm(g.sh), len(sh)); side = g.side || X; R = mm(align(sh, X, g.sh, side), Rx(g.pitch || 0)); }
+      if (g.th) { K = add(H, norm(g.th), len(th)); A = add(K, norm(g.sh), len(sh)); side = g.side || X; R = mm(align(sh, X, g.sh, side), mm(Rz(-(g.turn || 0)), mm(Rx(g.pitch || 0), Ry(g.roll || 0)))); }
       else { R = g.R || mm(Rz(-(g.toe || 0)), Rx(g.pitch || 0)); A = g.A || add(g.ball, mv(R, sub(J.A, [-100, -178, -14]))); const b = bend(H, A, len(th), len(sh), gp); K = b.p; side = cross(b.u, b.q); info.legreach = Math.max(0, len(sub(A, K)) - len(sh)); const A1 = add(K, norm(sub(A, K)), len(sh)); info.legreach = len(sub(A1, A)); A = A1; }
       B.thigh = place(align(th, X, sub(K, H), side), J.H, H); B.shin = place(align(sh, X, sub(A, K), side), J.K, K); B.foot = place(R, J.A, A); o['flex' + s] = (g.flex || 0) * RAD; B.toes = g.flex ? comp(B.foot, about([1, 0, 0], -g.flex * RAD, [-98, -165, 0])) : B.foot; info.knee = 180 - ang(sub(K, H), sub(A, K));
       const pit = [-159, -55, 1138], e = Math.max(0, Math.min(1, ang(u1, mv(B.chest.R, [0, 0, -1])) / 80)); B.pit = halfway(B.chest, B.upper, pit, ap(B.chest, add(pit, [6, 0, 92 * e * (2 - e)])));
       B.shH = halfway(B.clav, B.upper, J.S, S); B.elH = halfway(B.upper, B.foreA, J.E, E); B.wrH = halfway(B.foreC, B.hand, J.W, W); B.hipH = halfway(B.pelvis, B.thigh, J.H, H); B.knH = halfway(B.thigh, B.shin, J.K, K);
-      const w = s === 'R' ? v => v : flipP; o[s] = B; o['G' + s] = w(o['G' + s]); o['S' + s] = w(S); o['E' + s] = w(E); o['W' + s] = w(W); o['A' + s] = w(A); o['K' + s] = w(K); o['H' + s] = w(H); o['u' + s] = w(u); o['n' + s] = w(n); o['a' + s] = w(ax); o['f' + s] = w(f);
+      const w = s === 'R' ? v => v : flipP; o[s] = B; o['G' + s] = w(o['G' + s]); o['S' + s] = w(S); o['E' + s] = w(E); o['W' + s] = w(W); o['A' + s] = w(A); o['K' + s] = w(K); o['H' + s] = w(H); o['u' + s] = w(u); o['n' + s] = w(n); o['a' + s] = w(ax); o['f' + s] = w(f); o['Z' + s] = w(ap(B.foot, [-98, -215, 20]));
     }
     o.T = T; o.chest = T.chest; o.head = T.head; return o;
   }

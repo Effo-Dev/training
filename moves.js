@@ -2,7 +2,7 @@
 /* Bewegungsabläufe für den 3D-Athleten. pose(t) beschreibt die Haltung von t = 0 (Start) bis t = 1 (Endposition).
    hip = Mitte der Hüftgelenke, lean = Rumpfneigung nach vorn in Grad, spine/chest = Einrollen, twist = Drehung.
    Arm: G = Griffmitte oder W = Handgelenk oder up/fore = Richtung von Ober- und Unterarm; ax = Richtung kleiner Finger -> Daumen
-   oder palm = Blickrichtung der Handfläche; ext = Streckung im Handgelenk; pole = wohin der Ellbogen zeigt.
+   oder palm = Blickrichtung der Handfläche; ext = Streckung im Handgelenk (nur bei Handgelenkübungen); pole = wohin der Ellbogen zeigt.
    Bein: A = Sprunggelenk oder ball = Fußballen oder th/sh = Richtung von Ober- und Unterschenkel; pole = wohin das Knie zeigt.
    Alle Angaben gelten für die rechte Seite (x < 0) und werden gespiegelt, armL/legL überschreiben die linke. */
 const MOVES = (() => {
@@ -14,7 +14,9 @@ const MOVES = (() => {
   const pt = (x, p) => [x, p[1], p[2]], midG = P => mulS(add(P.GR, P.GL), .5);
   const M = {
     chest: { brust_o: 1, brust_m: 1, brust_u: .9 }, delt: { sch_v: 1, sch_s: 1 }, front: { sch_v: 1 }, rear: { sch_h: 1 }, tri: { tri_l: 1, tri_s: 1, tri_m: 1 }, bi: { biz_l: 1, biz_k: 1, brach: 1 }, fore: { ua_r: 1, ua_b: .6 },
-    lat: { lat: 1, teres: 1 }, upback: { trap_m: 1, trap_u: .8, rhomb: 1, infra: .5, sch_h: .5 }, lowback: { erector: 1 }, glute: { glut_g: 1, glut_m: .5 }, quad: { rf: 1, vl: 1, vm: 1, vi: 1 }, ham: { bf: 1, semi: 1 }, calf: { wade_i: 1, wade_a: 1, soleus: .8 }, abs: { bauch: 1 }, obl: { obl_e: 1 }
+    lat: { lat: 1, teres: 1 }, upback: { trap_m: 1, trap_u: .8, rhomb: 1, infra: .5, sch_h: .5 }, lowback: { erector: 1 }, glute: { glut_g: 1, glut_m: .5 }, quad: { rf: 1, vl: 1, vm: 1, vi: 1 }, ham: { bf: 1, semi: 1 }, calf: { wade_i: 1, wade_a: 1, soleus: .8 }, abs: { bauch: 1 }, obl: { obl_e: 1 },
+    chestup: { brust_o: 1, brust_m: .5 }, chestlow: { brust_u: 1, brust_m: .8 }, serr: { saege: 1.1 }, side: { sch_s: 1, sch_v: .4 }, infra: { infra: 1 }, brachr: { ua_s: 1, brach: 1 }, foreext: { ua_s: 1 }, traptop: { trap_o: 1, trap_m: .4 }, traplow: { trap_u: 1, trap_m: .7, rhomb: .6 },
+    hipflex: { rf: 1, tfl: .8, sart: .8 }, quadmid: { vl: .7, vm: .7 }, glutemed: { glut_m: 1, tfl: .9, glut_g: .5 }, add: { add: 1, grac: 1 }, gastro: { wade_i: 1, wade_a: 1 }, soleus: { soleus: 1, wade_i: .35, wade_a: .35 }, tib: { tib: 1 }, fib: { fib: 1 }, scm: { scm: 1 }, nacken: { nacken: 1, trap_o: .6 }
   };
   const act = (main, help = '') => { const r = {}; for (const [l, k] of [[help, .5], [main, 1]]) for (const m of l.split(' ').filter(Boolean)) for (const [n, w] of Object.entries(M[m])) r[n] = Math.max(r[n] || 0, w * k); return r; };
   const STAND = { A: [-112, 16, 70], toe: 6, pole: [-.15, -1, 0] }, SIT = y => ({ A: [-150, y, 70], toe: 8, pole: [-.15, -1, .5] });
@@ -28,6 +30,35 @@ const MOVES = (() => {
 
   const press = t => { const a = mix(-15.2, 17.6, t); return [-325, -300 - sin(a) * 650, 190 + cos(a) * 650]; };
   const squat = (t, lean, back) => ({ hip: [0, mix(0, back, sm(0, 1, t) * .4 + t * .6), mix(835, 412, t)], lean: mix(2, lean, t), neck: mix(0, -lean * .45, t), leg: { A: [-150, 16, 70], toe: 14, pole: [-.42, -1, 0] } });
+
+  const dir = (a, b, t) => norm(mix(a, b, t)), NECK = [700, 2800, 900, 700], LAP = { W: [-150, -130, 640], along: 2, u: [.15, -1, 0], n: [0, -.1, -1], pole: [-.8, .7, -.2] };
+  const SPLIT = { leg: { ...foot(235, 24, -105), pole: [-.1, -1, 0] }, legL: { A: [-105, -160, 70], toe: 5, pole: [-.1, -1, 0] } }; // Schrittstellung, links vorn
+  const AKI = (y, z, x = 0) => ({ W: [-205 - x, y - 4, z + 172], along: 2, u: [.35, -.9, -.3], n: [.93, .3, -.1], pole: [-1, .55, -.1] }); // Hand auf der Hüfte
+  // Kabelturm mit Rolle bei (x, y, z), steht von der Person weg
+  const tw = (K, x, y, z) => { const s = Math.abs(x) > Math.abs(y), dx = s ? Math.sign(x) : 0, dy = s ? 0 : Math.sign(y), e = (k, h) => [x + dx * k, y + dy * k, h], c = K.stack(x + dx * 190, y + dy * 190, s ? -90 * dx : 0, 2060); K.fix.tube('frame', [e(160, z), e(30, z)], 24).tube('accent', [[x - dy * 13, y - dx * 13, z], [x + dy * 13, y + dx * 13, z]], 46, 0, 30).tube('frame', [e(185, 40), e(185, 2040)], 26); return (P, t) => c(t); };
+  const dgrip = (s, p, l = 125) => P => { const G = P['G' + s], a = P['a' + s], k = add(G, norm(sub(p, G)), l), u = add(G, a, 58), w = add(G, a, -58); return [['handle', u, w, 15], ['steel', u, k, 6], ['steel', w, k, 6], ['cable', k, p, 4]]; };
+  // Seil mit fester Länge l je Seite
+  const rope2 = (pul, side, l) => P => { const m = midG(P), h = Fig3D.k.len(sub(P.GR, P.GL)) / 2, k = add(m, norm(sub(pul, m)), Math.sqrt(Math.max(900, l * l - h * h))), out = []; for (const s of ['R', 'L']) { const G = P['G' + s], a = P['a' + s], e = add(G, a, 48 * side), q = add(G, a, -56 * side); out.push(['rope', q, e, 13], ['rope', e, k, 13], ['handle', add(q, a, -6 * side), add(q, a, 6 * side), 22]); } return [...out, ['steel', k, add(k, norm(sub(pul, k)), 40), 9], ['cable', k, pul, 4]]; };
+  // Fußschlaufe am rechten Sprunggelenk und Kabel dazu, Haltestange
+  const ank = P => { const d = norm(sub(P.AR, P.KR)); return { d, c: add(P.AR, d, -78) }; }, cuff = K => K.grp(P => { const { d, c } = ank(P); return place(align([0, 0, -1], [0, 1, 0], d, [0, 1, .01]), [0, 0, 0], c); }).tube('rubber', [[0, 0, -22], [0, 0, 22]], 50, 0, 30).tube('accent', [[0, 0, -5], [0, 0, 5]], 51, 0, 30);
+  const cable = p => P => { const { c } = ank(P); return [['steel', add(c, norm(sub(p, c)), 46), add(c, norm(sub(p, c)), 84), 9], ['cable', add(c, norm(sub(p, c)), 84), p, 4]]; }, post = (K, x, y, h = 1350) => K.fix.tube('frame', [[x, y, 20], [x, y, h]], 17).tube('plate', [[x, y, 4], [x, y, 22]], 150, 0, 36);
+  const stride = (q, sw) => { const y = mix(210, -215, q), l = sw ? Math.sin(Math.PI * q) : 0, p = 24 * sm(.45, 0, q) - 10 * sm(.65, 1, q); return { A: [-95, y + 16, 70 + 85 * l + (p > 0 ? 112 : -40) * sin(p)], pitch: p, flex: sw ? 24 * sm(.15, 0, q) : 24 * sm(.45, 0, q), pole: [-.08, -1, .1] }; };
+  // Sitzend, Unterarme auf den Oberschenkeln
+  const wrist = (ax, ext) => ({ hip: [0, 90, 520], lean: 40, spine: 14, chest: 14, neck: -14, leg: { A: [-150, -300, 70], toe: 4, pole: [-.1, -1, .5] }, arm: { W: [-140, -385, 588], ax, ext, held: true, pole: [-.25, 1, -.5], pro: 8 } });
+  const bench = K => K.fix.box('pad', [0, 110, 386], [330, 160, 36], 28).tube('frame', [[-240, 110, 30], [-240, 110, 360]], 26).tube('frame', [[240, 110, 30], [240, 110, 360]], 26).tube('frame', [[-240, -40, 28], [-240, 260, 28]], 26).tube('frame', [[240, -40, 28], [240, 260, 28]], 26);
+  // Ab- und Adduktionsmaschine: q = Winkel der Oberschenkel nach außen
+  const hipmachine = q => ({ hip: [0, 60, 540], lean: -10, neck: 6, leg: { th: [-sin(q), -cos(q), 0], sh: [-sin(q) * .12, -cos(q) * .12, -1], side: [-cos(q), sin(q), 0] }, arm: { G: [-262, 62, 525], palm: [1, 0, 0], pole: [-.5, 1, 0] } });
+  const hipgear = (K, o) => {
+    K.seat([0, 60, 540], -10); K.pair.tube('frame', [[-262, 215, 420], [-262, 175, 525], [-262, 110, 525]], 17).tube('handle', [[-262, 125, 525], [-262, -5, 525]], 15).tube('frame', [[-262, 215, 420], [0, 215, 420]], 20).tube('accent', [[-86, 60, 372], [-86, 60, 392]], 40, 0, 30); const c = K.stack(0, 760, 0, 1650);
+    const lay = P => { const u = norm(sub(P.KR, P.HR)); return { R: [[-u[1], -u[0], 0], [u[0], -u[1], 0], [0, 0, 1]], t: P.HR }; }; // x nach links, y nach hinten entlang des Oberschenkels
+    K.grp(lay, true).box('pad', [-88 * o, -345, 12], [26, 105, 72], 22).tube('frame', [[-122 * o, -345, 12], [-134 * o, -345, -60], [-134 * o, -345, -148], [0, -300, -158], [0, 20, -158]], 18, 40).box('plate', [0, -440, -432], [62, 130, 10], 8).tube('frame', [[0, -300, -158], [0, -330, -300], [0, -330, -440]], 18, 60);
+    return (P, t) => c(t);
+  };
+  const hack = L => add(add([0, -230, 210], [0, sin(35), cos(35)], L), [0, -cos(35), sin(35)], -135);
+  // Am Boden sitzend, rechtes Bein gestreckt
+  const floorsit = f => ({ hip: [0, 330, 118], lean: -32, spine: 4, chest: 8, neck: 16, leg: { th: [-.03, -1, -.03], sh: [-.02, -1, -.03], ...f }, legL: { A: [-150, -90, 82], pole: [-.12, -.2, 1] }, arm: { W: [-225, 640, 50], u: [-.25, 1, 0], n: [0, 0, -1], pole: [-.4, 1, 0] } });
+  const toe = (p, mat, r) => [P => { const F = (x, z) => ap(P.R.foot, [x, -176, z]), a = F(-146, 56), b = F(-50, 62), c = F(-46, -24), d = F(-148, -24), k = add(F(-98, 40), norm(sub(p, F(-98, 40))), 110), q = mix(b, c, .4); return [['rubber', a, b, 9], ['rubber', b, c, 9], ['rubber', c, d, 9], ['rubber', d, a, 9], ...(r > 4 ? [[mat, q, p, r]] : [['steel', mix(a, d, .4), k, 6], ['steel', q, k, 6], [mat, k, p, r]])]; }];
+  const onchair = () => ({ hip: [0, -20, 566], lean: 0, leg: { A: [-135, -400, 70], toe: 6, pole: [-.12, -1, .5] } });
 
   return {
     /* ---------- Geräte ---------- */
@@ -72,7 +103,7 @@ const MOVES = (() => {
       const c = K.stack(0, -760, 0, 2060); return [(P, t) => c(t), P => { const m = midG(P); return [['steel', add(P.GR, [-110, 0, 0]), add(P.GL, [110, 0, 0]), 14], ['handle', add(P.GR, [-55, 0, 0]), add(P.GR, [60, 0, 0]), 16.5], ['handle', add(P.GL, [55, 0, 0]), add(P.GL, [-60, 0, 0]), 16.5], ['steel', m, add(m, [0, 0, 50]), 9], ['cable', add(m, [0, 0, 50]), [0, -30, 1930], 4]]; }];
     } },
     rudern: { say: ['Zum Bauch ziehen, ausatmen', 'Langsam nach vorn, einatmen'], act: act('upback lat', 'bi rear'), cam: [118, 11, 4700, [0, -330, 640]], pose(t) {
-      return { hip: [0, 0, 430], lean: mix(5, -3, t), neck: 2, leg: { A: [-125, -690, 300], pitch: -72, pole: [-.15, 0, 1] }, arm: { G: [mix(-62, -78, t), mix(-600.6, -205, t), mix(760, 665, t)], palm: [1, 0, 0], pole: [-.32, 1, -.45], pro: mix(12, -14, t) } };
+      return { hip: [0, 0, 430], lean: mix(5, -3, t), neck: 2, leg: { A: [-125, -690, 300], pitch: -72, pole: [-.15, 0, 1] }, arm: { G: [mix(-62, -82, t), mix(-600.6, -128, t), mix(760, 662, t)], palm: [1, 0, 0], pole: [-.32, 1, -.45], pro: mix(12, -16, t) } };
     }, gear(K) {
       K.fix.box('pad', [0, -60, 306], [180, 260, 36], 28).tube('frame', [[0, 80, 30], [0, 80, 280]], 32).tube('frame', [[0, -260, 280], [0, -420, 120], [0, -900, 90]], 30).tube('frame', [[0, 180, 30], [0, -1000, 30]], 30).tube('frame', [[-260, 180, 28], [260, 180, 28]], 26).tube('frame', [[0, -1000, 30], [0, -1000, 660]], 28).tube('accent', [[-13, -965, 640], [13, -965, 640]], 46, 0, 30).tube('frame', [[-250, -790, 270], [250, -790, 270]], 22);
       K.pair.box('plate', [-150, -775, 345], [90, 14, 160], 10, Rx(-14)).tube('frame', [[-150, -790, 270], [-60, -900, 90]], 20);
@@ -116,9 +147,9 @@ const MOVES = (() => {
       K.grp(P => ({ R: I, t: [0, 0, P.SR[2] - 1340] }), true).box('pad', [-125, -30, 1428], [62, 110, 30], 24).tube('frame', [[-125, -120, 1500], [-125, -420, 1500], [-60, -520, 1500]], 22, 60).tube('handle', [[-215, -262, 1470], [-215, -262, 1330]], 15).tube('frame', [[-125, -262, 1500], [-215, -262, 1500], [-215, -262, 1470]], 14, 30);
       const c = K.stack(0, -760, 0, 1980, 100); return [(P, t) => c(t), P => [['frame', [-60, -520, P.SR[2] + 160], [-60, -760, 1830], 20], ['frame', [60, -520, P.SR[2] + 160], [60, -760, 1830], 20]]];
     } },
-    butterfly: { say: ['Zusammenführen, ausatmen', 'Langsam öffnen, einatmen'], act: act('chest', 'front'), cam: [28, 16, 4100, [0, 40, 780]], pose(t) { return { hip: [0, -39, 428], lean: -9, neck: 6, leg: SIT(-400), arm: fly(mix(6, 61, t), 26, -.12) }; },
+    butterfly: { say: ['Zusammenführen, ausatmen', 'Langsam öffnen, einatmen'], act: act('chest', 'front'), cam: [28, 16, 4100, [0, 40, 780]], pose(t) { return { hip: [0, -39, 428], lean: -9, neck: 6, leg: SIT(-400), arm: fly(mix(6, 88, t), 26, -.12) }; },
       gear(K) { K.seat([0, -39, 428], -9); return flyGear(K, 640); } },
-    reversebutterfly: { say: ['Nach außen öffnen, ausatmen', 'Langsam zurück, einatmen'], act: act('rear upback'), cam: [146, 16, 4300, [0, -150, 780]], pose(t) { return { hip: [0, -39, 428], lean: 4, neck: 2, leg: { A: [-240, -330, 70], toe: 20, pole: [-.6, -1, .5] }, arm: fly(mix(79, 2, t), 13, -.06) }; },
+    reversebutterfly: { say: ['Nach außen öffnen, ausatmen', 'Langsam zurück, einatmen'], act: act('rear upback'), cam: [146, 16, 4300, [0, -150, 780]], pose(t) { return { hip: [0, -39, 428], lean: 4, neck: 2, leg: { A: [-240, -330, 70], toe: 20, pole: [-.6, -1, .5] }, arm: fly(mix(88, 1, t), 14, -.06) }; },
       gear(K) { K.fix.box('pad', [0, -39, 304], [180, 170, 36], 28).tube('frame', [[0, -39, 30], [0, -39, 275]], 32).tube('frame', [[0, 180, 30], [0, -640, 30]], 32).tube('frame', [[-260, 180, 28], [260, 180, 28]], 26).box('pad', [0, -196, 775], [120, 34, 190], 26, Rx(4)).tube('frame', [[0, -230, 760], [0, -330, 760], [0, -330, 30]], 26, 60); return flyGear(K, -640); } },
     pallofpress: { say: ['Nach vorn schieben, ausatmen', 'Langsam zurückholen, einatmen'], act: act('obl abs'), cam: [-28, 9, 4900, [170, -120, 890]], pose(t) {
       return { hip: [0, 0, 815], lean: 3, leg: { A: [-190, 10, 70], toe: 8, pole: [-.3, -1, 0] }, arm: { G: [-38, mix(-215, -585, t), mix(1215, 1225, t)], ax: [1, 0, 0], pole: [-.75, .3, -1] } };
@@ -191,7 +222,150 @@ const MOVES = (() => {
     }, gear(K) { K.bell(P => hang(P.GR, P.aR, [0, 0, -1])); } },
     kbdrehen: { say: ['Zur Seite drehen, ausatmen', 'Zur anderen Seite, ausatmen'], time: [1700, 350, 1700, 350], act: act('obl abs'), cam: [28, 15, 3700, [0, -120, 400]], pose(t) {
       return { hip: [0, 60, 142], lean: -24, spine: 6, twist: mix(-60, 60, t), neck: 4, leg: { A: [-125, -470, 70], pole: [-.12, -.2, 1] }, arm: { rel: 'chest', G: [-70, -300, 1085], ax: [.12, 0, 1], pole: [-.8, .4, -.6] } };
-    }, gear(K) { K.mat(-650, 420); K.bell(P => comp(P.chest, place(I, [0, 0, -40], [0, -300, 1085]))); } }
+    }, gear(K) { K.mat(-650, 420); K.bell(P => comp(P.chest, place(I, [0, 0, -40], [0, -300, 1085]))); } },
+﻿
+    /* ---------- Zielübungen für einzelne Muskeln ---------- */
+    schraegbank: { say: ['Nach oben drücken, ausatmen', 'Langsam senken, einatmen'], act: act('chestup', 'front tri'), cam: [52, 11, 4300, [0, 150, 650]], pose(t) {
+      return { hip: [0, 60, 470], lean: -60, neck: 6, leg: SIT(-330), arm: { G: [mix(-372, -165, t), mix(462, 490, t), mix(858, 1311, t)], ax: [1, 0, 0], pole: [-.7, -.35, -.8], pro: mix(-6, 0, t) } };
+    }, gear(K) {
+      const R = Rx(-60), c = add([0, 60, 470], mv(R, [0, 168, 360])); K.fix.box('pad', c, [140, 34, 370], 28, R).box('pad', [0, 0, 340], [150, 150, 34], 28, Rx(-8)).tube('frame', [[0, -80, 30], [0, 20, 310]], 30).tube('frame', [[0, 20, 300], [0, 330, 420], add(c, mv(R, [0, 40, 180]))], 26).tube('frame', [[0, 620, 30], add(c, mv(R, [0, 40, 180]))], 26).tube('frame', [[0, -120, 30], [0, 760, 30]], 30).tube('frame', [[-230, 760, 28], [230, 760, 28]], 26).tube('frame', [[-180, -120, 28], [180, -120, 28]], 26);
+      K.dumb(P => hang(P.GR, P.aR, P.nR));
+    } },
+    kabelflyunten: { say: ['Nach vorn oben führen, ausatmen', 'Langsam zurück, einatmen'], act: act('chestup', 'front'), cam: [24, 9, 5400, [0, 0, 960]], pose(t) {
+      return { hip: [0, -30, 826], lean: 5, leg: { A: [-112, 0, 70], toe: 6, pole: [-.15, -1, 0] }, legL: { ...foot(170, 18, -105), pole: [-.1, -1, 0] }, arm: { up: dir([-.62, .06, -.8], [.02, -1, -.22], t), fore: dir([-.52, -.3, -.8], [.42, -1, .16], t), palm: dir([.25, -1, .1], [.7, 0, .8], t), held: true, pro: mix(-4, 10, t) } };
+    }, gear(K) { return [tw(K, -830, 190, 170), tw(K, 830, 190, 170), dgrip('R', [-830, 190, 170]), dgrip('L', [830, 190, 170])]; } },
+    kabelflyoben: { say: ['Nach vorn unten führen, ausatmen', 'Langsam öffnen, einatmen'], act: act('chestlow', 'chest'), cam: [24, 9, 5600, [0, 0, 1030]], pose(t) {
+      return { hip: [0, 20, 818], lean: 16, neck: -8, leg: { A: [-112, -90, 70], toe: 6, pole: [-.15, -1, 0] }, legL: { ...foot(230, 22, -105), pole: [-.1, -1, 0] }, arm: { up: dir([-1, -.12, -.04], [-.02, -.74, -.68], t), fore: dir([-.9, -.5, .06], [.38, -.74, -.54], t), palm: dir([.35, -.9, -.4], [.9, .1, -.1], t), held: true, pro: mix(-4, 8, t) } };
+    }, gear(K) { return [tw(K, -830, 190, 1750), tw(K, 830, 190, 1750), dgrip('R', [-830, 190, 1750]), dgrip('L', [830, 190, 1750])]; } },
+    dips: { say: ['Hochdrücken, ausatmen', 'Langsam senken, einatmen'], rev: true, act: act('chestlow tri', 'front'), track: 'S', cam: [56, 7, 5200, [0, 40, 1060]], pose(t) {
+      const l = mix(16, 32, t), S = [0, mix(-30, -190, t), mix(1690, 1462, t)]; return { hip: hipFrom(S, l), lean: l, neck: -10, leg: { th: down(mix(4, 12, t)), sh: down(-62), pitch: 30 }, arm: { G: [-285, 0, 1150], ax: [0, -1, 0], pole: [-.3, 1, .1] } };
+    }, gear(K) { K.pair.tube('handle', [[-285, -90, 1150], [-285, 90, 1150]], 18).tube('frame', [[-285, -150, 1150], [-285, 420, 1150], [-285, 420, 30]], 16.5, 90).tube('frame', [[-285, 420, 30], [-285, -420, 30]], 26); K.fix.tube('frame', [[-285, 420, 700], [285, 420, 700]], 24).tube('frame', [[-285, 420, 30], [285, 420, 30]], 26); } },
+    kabelpunch: { say: ['Schulterblatt vorschieben, ausatmen', 'Langsam zurückgleiten, einatmen'], one: 'R', act: act('serr', 'front'), cam: [-62, 6, 4800, [-80, 0, 1000]], pose(t) {
+      return { hip: [0, 20, 802], lean: 4, ...SPLIT, arm: { up: [-.03, -1, -.06], fore: [.02, -1, -.02], ax: [0, 0, 1], held: true, pro: mix(-16, 22, t) }, armL: AKI(20, 802) };
+    }, gear(K) { const p = [-640, 690, 1240]; return [tw(K, ...p), dgrip('R', p, 90)]; } },
+    liegestuetzplus: { say: ['Hochdrücken, dann Boden wegschieben', 'Wie ein Brett senken, einatmen'], time: [1900, 700, 2300, 350], act: act('serr chest', 'tri'), track: 'S', cam: [58, 12, 4300, [0, 100, 330]], pose(t) {
+      const A = ankle(790, 62), q = sm(.72, 1, t), b = mix(4.4, 18.4, sm(0, .8, t)) + 1.6 * q, S = [0, A[1] - 1269 * cos(b), A[2] + 1269 * sin(b)], l = 90 - b; return { hip: hipFrom(S, l), lean: l, chest: 9 * q, neck: -8, leg: { ...foot(790, 62), pole: [0, -.2, -1] }, arm: { W: [-250, -430, 46], u: [.08, -1, 0], n: [0, 0, -1], pole: [-.8, .85, .5], pro: mix(-8, 20, q) } };
+    } },
+    frontheben: { say: ['Nach vorn anheben, ausatmen', 'Langsam senken, einatmen'], one: 'R', act: act('front', 'chestup'), cam: [-56, 8, 5000, [-60, 0, 940]], pose(t) {
+      const a = mix(4, 92, t); return { hip: [0, 0, 826], lean: 3, leg: STAND, arm: { up: down(a, -.1), fore: down(a + 9, mix(-.06, .05, t)), ax: [1, 0, 0], held: true }, armL: AKI(0, 826) };
+    }, gear(K) { const p = [-330, 560, 170]; return [tw(K, ...p), dgrip('R', p)]; } },
+    kabelseitheben: { say: ['Seitlich anheben, ausatmen', 'Langsam senken, einatmen'], one: 'R', act: act('side'), cam: [14, 8, 5300, [130, 0, 930]], pose(t) {
+      const a = mix(3, 84, t), d = q => norm([-sin(q), -sin(q) * .24 - .1, -cos(q)]); return { hip: [0, 0, 835], lean: 2, leg: STAND, arm: { up: d(a), fore: norm(add(d(a - 5), [mix(.3, 0, t), mix(-.38, -.2, t), 0])), ax: [0, -1, .1], held: true }, armL: AKI(0, 835) };
+    }, gear(K) { const p = [690, -190, 740]; return [tw(K, ...p), dgrip('R', p)]; } },
+    facepull: { say: ['Zum Gesicht ziehen, ausatmen', 'Langsam nach vorn, einatmen'], act: act('rear infra', 'upback'), cam: [40, 9, 5100, [0, -260, 1080]], pose(t) {
+      return { hip: [0, 20, 812], lean: mix(0, -4, t), leg: { A: [-112, -80, 70], toe: 6, pole: [-.15, -1, 0] }, legL: { ...foot(190, 20, -105), pole: [-.1, -1, 0] }, arm: { up: dir([.02, -1, .12], [-1, .02, -.08], sm(0, .95, t)), fore: dir([.26, -1, .22], [.32, mix(-1.1, -.36, t), .68], t), ax: dir([.2, 0, 1], [0, 1, .1], sm(.2, 1, t)), held: true, pro: mix(10, -14, t) } };
+    }, gear(K) { const p = [0, -900, 1700]; return [tw(K, ...p), rope2(p, -1, 330)]; } },
+    aussenrotation: { say: ['Nach außen drehen, ausatmen', 'Langsam zurück, einatmen'], one: 'R', act: act('infra', 'rear'), cam: [16, 14, 4900, [140, 0, 960]], pose(t) {
+      const q = mix(-48, 42, t); return { hip: [0, 0, 833], lean: 1, leg: STAND, arm: { up: [-.12, .02, -1], fore: [-sin(q), -cos(q), 0], ax: [0, 0, 1], held: true, pro: -4 }, armL: AKI(0, 833) };
+    }, gear(K) { const p = [690, -240, 1070]; K.grp(P => ({ R: I, t: P.ER })).box('mat', [62, 0, 55], [18, 46, 62], 14); return [tw(K, ...p), dgrip('R', p)]; } },
+    innenrotation: { say: ['Nach innen drehen, ausatmen', 'Langsam zurück, einatmen'], one: 'R', act: act('front', 'chest'), cam: [16, 14, 4900, [-140, 0, 960]], pose(t) {
+      const q = mix(44, -46, t); return { hip: [0, 0, 833], lean: 1, leg: STAND, arm: { up: [-.12, .02, -1], fore: [-sin(q), -cos(q), 0], ax: [0, 0, 1], held: true, pro: -4 }, armL: AKI(0, 833) };
+    }, gear(K) { const p = [-790, -260, 1070]; return [tw(K, ...p), dgrip('R', p)]; } },
+    geradarm: { say: ['Im Bogen nach unten, ausatmen', 'Langsam nach oben, einatmen'], act: act('lat', 'tri rear'), cam: [64, 7, 5200, [0, -220, 1030]], pose(t) {
+      const a = mix(114, 6, t); return { hip: [0, 70, 812], lean: 22, neck: -10, leg: { A: [-112, 30, 70], toe: 6, pole: [-.15, -1, 0] }, arm: { up: down(a, -.03), fore: down(a + 9, .04), ax: [1, 0, 0], held: true } };
+    }, gear(K) { const p = [0, -800, 1930]; return [tw(K, ...p), bar('steel', 13, 90), P => { const m = midG(P), k = add(m, norm(sub(p, m)), 60); return [['steel', m, k, 8], ['cable', k, p, 4]]; }]; } },
+    shrugs: { say: ['Schultern hochziehen, ausatmen', 'Langsam ganz senken, einatmen'], act: act('traptop', 'fore'), cam: [26, 7, 4300, [0, 0, 940]], pose(t) {
+      return { hip: [0, 0, 835], lean: 2, leg: STAND, arm: { up: [-.17, -.02, -1], fore: [-.13, -.06, -1], ax: [0, -1, 0], held: true, shrug: mix(-5, 21, t) } };
+    }, gear(K) { K.dumb(P => hang(P.GR, P.aR, P.nR)); } },
+    farmers: { say: ['Aufrecht gehen, ruhig atmen', 'Aufrecht gehen, ruhig atmen'], time: [850, 1, 850, 1], act: act('fore traptop', 'obl abs'), track: '', cam: [-40, 7, 4600, [0, 0, 880]], pose(t, back) {
+      const arm = { up: [-.17, .02, -1], fore: [-.09, -.06, -1], palm: [1, 0, 0], held: true }; return { hip: [0, 0, 806 + 14 * Math.sin(Math.PI * t)], lean: 1, leg: stride(t, !back), legL: stride(1 - t, back), arm };
+    }, gear(K) { K.bell(P => hang(P.GR, P.aR, [0, 0, -1])); K.bell(P => hang(P.GL, P.aL, [0, 0, -1])); } },
+    yheben: { say: ['Zum Y nach oben führen, ausatmen', 'Langsam senken, einatmen'], act: act('traplow', 'rear side'), cam: [140, 9, 5600, [0, -240, 1080]], pose(t) {
+      const a = mix(34, 152, t), x = mix(.02, -.62, t); return { hip: [0, 20, 826], lean: -4, leg: STAND, arm: { up: down(a, x), fore: down(a + 7, x * .9), ax: down(a + 97, 0), held: true, pro: mix(6, -12, t) } };
+    }, gear(K) { const p = 230, y = -760, z = 170, c = K.stack(0, y - 190, 0, 2060); K.fix.tube('frame', [[-p, y - 40, z], [p, y - 40, z]], 24).tube('frame', [[0, y - 180, z], [0, y - 40, z]], 24).tube('frame', [[0, y - 185, 40], [0, y - 185, 2040]], 26); K.pair.tube('accent', [[-p - 13, y, z], [-p + 13, y, z]], 46, 0, 30); return [(P, t) => c(t), dgrip('R', [p, y, z]), dgrip('L', [-p, y, z])]; } },
+    rdl: { say: ['Hüfte strecken, ausatmen', 'Hüfte nach hinten schieben, einatmen'], rev: true, act: act('ham glute', 'lowback'), cam: [64, 7, 4500, [0, 20, 870]], pose(t) {
+      const l = mix(2, 74, t); return { hip: [0, mix(0, 205, t), mix(828, 770, t)], lean: l, neck: mix(0, -20, t), leg: { A: [-105, 16, 70], toe: 5, pole: [-.1, -1, 0] }, arm: { up: down(mix(14, -13, t), .05), fore: down(mix(19, -10, t), .06), ax: [1, 0, 0], held: true } };
+    }, gear(K) { K.dumb(P => hang(P.GR, P.aR, P.nR)); } },
+    seitbeuge: { say: ['Vom Turm wegbeugen, ausatmen', 'Langsam zurück, einatmen'], one: 'L', act: act('obl', 'lowback'), track: 'SR', cam: [10, 8, 5000, [-130, 0, 930]], pose(t) {
+      return { hip: [0, 0, 833], bend: mix(-14, 27, t), leg: STAND, arm: { up: [mix(-.3, -.12, t), -.03, -1], fore: [mix(-.34, -.18, t), -.08, -1], palm: [1, 0, 0], held: true }, armL: AKI(0, 833) };
+    }, gear(K) { const p = [-650, -20, 170]; return [tw(K, ...p), dgrip('R', p)]; } },
+    seitstuetz: { say: ['Hüfte anheben, Körper gerade', 'Langsam ablegen'], time: [1300, 1800, 1700, 500], one: 'L', act: act('obl', 'abs glute'), track: 'H', cam: [14, 10, 4300, [-60, 0, 300]], pose(t) {
+      const b = mix(5.5, 17.2, t), r = mix(55, 72.8, t), F = [-800, 0, 128], hip = add(F, [765 * cos(b), 0, 765 * sin(b)]); return { hip, side: r, neck: 0, leg: { th: [-cos(b), 0, -sin(b + 3)], sh: [-cos(b), 0, -sin(b + 3)], side: [-cos(r), 0, sin(r)] }, legL: { th: [cos(b), 0, -sin(b - 3)], sh: [cos(b), 0, -sin(b - 3)], side: [-cos(r), 0, -sin(r)] },
+        arm: { up: [-.93, .02, mix(-.5, -.24, t)], fore: [-.95, -.16, mix(-.42, -.3, t)], palm: [0, .1, -1] }, armL: { W: [-(mix(-15, 5, t) + 392), -232, 46], along: 2, u: [0, -1, 0], n: [0, 0, -1], pole: [0, .6, -1] } };
+    }, gear(K) { K.fix.box('mat', [-60, -40, 6], [960, 330, 6], 5); } },
+    beinheben: { say: ['Knie heben, Becken einrollen, ausatmen', 'Langsam senken, einatmen'], act: act('abs', 'hipflex'), track: 'K', cam: [52, 6, 5200, [0, 0, 1000]], pose(t) {
+      const l = mix(-2, -30, sm(.45, 1, t)), L = [0, 0, 1140]; return { hip: sub(L, mv(Rx(l), [0, 34, 140])), lean: l, spine: -l * .55, chest: -l * .4 + 1, neck: 4, leg: { th: down(mix(4, 116, t), -.03), sh: down(mix(-3, 26, t)), pitch: 26 }, arm: { up: [-.2, -.06, -1], fore: [.05, -1, .02], ax: [0, 0, 1], held: true } };
+    }, gear(K) {
+      K.fix.box('pad', [0, 172, 1330], [160, 36, 290], 28).tube('frame', [[0, 225, 30], [0, 225, 1600]], 32).tube('frame', [[-330, 225, 1130], [330, 225, 1130]], 26).tube('frame', [[0, -420, 30], [0, 420, 30]], 30).tube('frame', [[-330, -420, 28], [330, -420, 28]], 26).tube('frame', [[-330, 420, 28], [330, 420, 28]], 26); K.pair.box('pad', [-232, -120, 1158], [55, 190, 30], 24).tube('frame', [[-330, 225, 1130], [-232, 100, 1112], [-232, -345, 1112], [-215, -345, 1190]], 20, 50).tube('handle', [[-215, -345, 1175], [-215, -345, 1320]], 16);
+    } },
+    kabelrotation: { say: ['Vom Turm wegdrehen, ausatmen', 'Langsam zurück, einatmen'], act: act('obl abs'), track: 'GL', cam: [-24, 13, 5200, [160, -120, 940]], pose(t) {
+      return { hip: [0, 0, 812], yaw: mix(12, -12, t), lean: 3, twist: mix(46, -46, t), leg: { A: [-195, 10, 70], toe: 10, pole: [-.3, -1, 0] }, arm: { rel: 'chest', G: [-38, -606, 1235], ax: [1, 0, 0], pole: [-.75, .3, -1] } };
+    }, gear(K) { const p = [860, -160, 1260]; return [tw(K, ...p), P => { const m = midG(P), a = P.aR, e = add(m, a, 82), k = add(e, norm(sub(p, e)), 70); return [['handle', add(m, a, -82), e, 15], ['steel', e, k, 9], ['cable', k, p, 4]]; }]; } },
+    kabelcurlshinten: { say: ['Unterarm beugen, ausatmen', 'Langsam strecken, einatmen'], one: 'R', act: act('bi', 'fore'), cam: [-62, 7, 4900, [-60, 60, 930]], pose(t) {
+      return { hip: [0, 0, 802], lean: 5, ...SPLIT, arm: { up: down(-27, -.12), fore: down(mix(-16, 112, t), mix(-.06, .02, t)), ax: [-1, 0, 0], held: true, pro: -5 }, armL: AKI(0, 802) };
+    }, gear(K) { const p = [-480, 700, 170]; return [tw(K, ...p), dgrip('R', p)]; } },
+    scottcurls: { say: ['Unterarme beugen, ausatmen', 'Langsam senken, einatmen'], act: act('bi', 'fore'), cam: [62, 9, 4300, [0, -140, 760]], pose(t) {
+      return { hip: [0, 90, 540], lean: 16, neck: -4, leg: { A: [-190, -230, 70], toe: 10, pole: [-.35, -1, .5] }, arm: { up: down(48, .06), fore: down(mix(60, 166, t), mix(-.1, .02, t)), ax: [-1, 0, 0], held: true, pro: 8 } };
+    }, gear(K) {
+      const S = shoulder([0, 90, 540], 16), u = down(48), q = [0, -u[2], u[1]], R = Rx(48), c = add(add(S, u, 215), [0, cos(48), -sin(48)], 98); K.fix.box('pad', c, [300, 38, 190], 28, Rx(-42 + 0)).tube('frame', [add(c, [0, 30, -40]), [0, c[1] + 40, 30]], 30).box('pad', [0, 45, 416], [180, 170, 36], 28).tube('frame', [[0, 45, 30], [0, 45, 390]], 32).tube('frame', [[0, 220, 30], [0, -420, 30]], 30).tube('frame', [[-260, 220, 28], [260, 220, 28]], 26).tube('frame', [[-260, -420, 28], [260, -420, 28]], 26);
+      return P => { const a = add(P.GR, [-70, 0, 0]), b = add(P.GL, [70, 0, 0]); return [['steel', a, b, 13]]; };
+    } },
+    reversecurls: { say: ['Unterarm beugen, ausatmen', 'Langsam senken, einatmen'], act: act('brachr fore', 'bi'), cam: [58, 7, 4700, [0, -230, 910]], pose(t) {
+      return { hip: [0, 0, 833], lean: 1, leg: STAND, arm: { up: [-.09, mix(0, -.06, t), -1], fore: down(mix(16, 132, t), mix(-.02, .04, t)), ax: [1, 0, 0], held: true } };
+    }, gear(K) { return [tower(K, -620, 170), bar('steel', 13, 90), P => { const m = midG(P), p = [0, -620, 170], k = add(m, norm(sub(p, m)), 60); return [['steel', m, k, 8], ['cable', k, p, 4]]; }]; } },
+    trizepsstange: { say: ['Nach unten drücken, ausatmen', 'Langsam zurück, einatmen'], act: act('tri'), cam: [62, 7, 5000, [0, -190, 1030]], pose(t) {
+      return { hip: [0, 40, 818], lean: 14, neck: -4, leg: { A: [-112, 30, 70], toe: 6, pole: [-.15, -1, 0] }, arm: { up: [-.06, -.04, -1], fore: down(mix(104, 11, t), mix(.08, .06, t)), ax: [1, 0, 0], held: true } };
+    }, gear(K) { return [tower(K, -430, 1930), bar('steel', 13, 80), P => { const m = midG(P), p = [0, -430, 1930], k = add(m, norm(sub(p, m)), 60); return [['steel', m, k, 8], ['cable', k, p, 4]]; }]; } },
+    handcurls: { say: ['Hände nach oben beugen, ausatmen', 'Langsam senken, einatmen'], act: act('fore'), cam: [50, 12, 3600, [0, -170, 600]], pose(t) { return wrist([-1, 0, 0], mix(38, -52, t)); }, gear(K) { bench(K); K.dumb(P => hang(P.GR, P.aR, P.nR)); } },
+    handstrecker: { say: ['Handrücken hochziehen, ausatmen', 'Langsam senken, einatmen'], act: act('foreext'), cam: [50, 12, 3600, [0, -170, 600]], pose(t) { return wrist([1, 0, 0], mix(-48, 42, t)); }, gear(K) { bench(K); K.dumb(P => hang(P.GR, P.aR, P.nR)); } },
+    hipthrust: { say: ['Hüfte hochdrücken, ausatmen', 'Langsam senken, einatmen'], act: act('glute', 'ham'), track: 'H', cam: [60, 11, 4300, [0, 0, 380]], pose(t) {
+      const l = mix(-60, -91, t), S = [0, mix(400, 420, t), 485]; return { hip: hipFrom(S, l), lean: l, neck: mix(6, 24, t), leg: { A: [-135, -480, 70], toe: 8, pole: [-.12, -.25, 1] }, arm: { rel: 'pelvis', G: [-330, -232, 846], ax: [1, 0, 0], pole: [-1, .5, 0] } };
+    }, gear(K) {
+      K.fix.box('pad', [0, 520, 322], [420, 160, 40], 28).tube('frame', [[0, 520, 30], [0, 520, 290]], 34).tube('frame', [[-330, 520, 290], [330, 520, 290]], 24); K.pair.tube('frame', [[-330, 520, 290], [-330, 520, 30]], 24).tube('frame', [[-330, 380, 28], [-330, 660, 28]], 26);
+      const g = K.grp(P => ({ R: I, t: ap(P.T.pelvis, [0, -232, 846]) })); g.tube('steel', [[-900, 0, 0], [900, 0, 0]], 13.5).tube('pad', [[-170, 0, 0], [170, 0, 0]], 46); K.grp(P => ({ R: I, t: ap(P.T.pelvis, [0, -232, 846]) }), true).tube('rubber', [[-690, 0, 0], [-650, 0, 0]], 205, 0, 36).tube('plate', [[-725, 0, 0], [-695, 0, 0]], 170, 0, 36).tube('steel', [[-650, 0, 0], [-635, 0, 0]], 30, 0, 28);
+    } },
+    kickback: { say: ['Bein nach hinten führen, ausatmen', 'Langsam nach vorn, einatmen'], one: 'R', act: act('glute', 'ham'), track: 'A', cam: [-66, 8, 5000, [-20, -80, 880]], pose(t) {
+      return { hip: [12, 0, 818], lean: mix(18, 22, t), neck: -10, leg: { th: down(mix(20, -30, t), -.02), sh: down(mix(-24, -48, t)), pitch: mix(-16, 4, t) }, legL: { A: [-80, 16, 70], toe: 6, pole: [-.1, -1, 0] }, arm: { G: [-200, -440, 1150], ax: [1, 0, 0], pole: [-.6, .4, -1] } };
+    }, gear(K) { const p = [-90, -620, 170]; K.fix.tube('handle', [[-300, -440, 1150], [300, -440, 1150]], 16).tube('frame', [[0, -440, 1150], [0, -780, 1150]], 20); K.pair.tube('frame', [[-240, -440, 1150], [-200, -790, 1150]], 16); cuff(K); return [tower(K, -620, 170), cable(p)]; } },
+    abduktion: { say: ['Knie nach außen drücken, ausatmen', 'Langsam schließen, einatmen'], act: act('glutemed'), track: 'K', cam: [30, 17, 4100, [0, 40, 700]], pose(t) { return hipmachine(mix(5, 36, t)); }, gear(K) { return hipgear(K, 1); } },
+    adduktion: { say: ['Knie zusammendrücken, ausatmen', 'Langsam öffnen, einatmen'], act: act('add'), track: 'K', cam: [30, 17, 4100, [0, 40, 700]], pose(t) { return hipmachine(mix(36, 9, t)); }, gear(K) { return hipgear(K, -1); } },
+    kabelabduktion: { say: ['Bein zur Seite führen, ausatmen', 'Langsam zurück, einatmen'], one: 'R', act: act('glutemed'), track: 'A', cam: [16, 8, 5100, [130, 0, 900]], pose(t) {
+      const q = mix(-2, 31, t); return { hip: [22, 0, 834], lean: 2, leg: { th: [-sin(q), -.09, -cos(q)], sh: [-sin(q), -.03, -cos(q)], side: [-cos(q), 0, sin(q)] }, legL: { A: [-62, 16, 70], toe: 4, pole: [-.1, -1, 0] }, arm: AKI(0, 834, -22), armL: { G: [-500, -190, 1130], ax: [0, 0, 1], pole: [-.4, .5, -1] } };
+    }, gear(K) { const p = [650, -190, 170]; post(K, 500, -190); cuff(K); return [tw(K, ...p), cable(p)]; } },
+    kabeladduktion: { say: ['Bein vor das Standbein ziehen, ausatmen', 'Langsam zurück, einatmen'], one: 'R', act: act('add'), track: 'A', cam: [16, 8, 5100, [-130, 0, 900]], pose(t) {
+      const q = mix(27, -11, t), y = mix(-.1, -.27, t); return { hip: [26, 0, 834], lean: 2, leg: { th: [-sin(q), y, -cos(q)], sh: [-sin(q), y, -cos(q)], side: [-cos(q), 0, sin(q)] }, legL: { A: [-58, 16, 70], toe: 4, pole: [-.1, -1, 0] }, arm: { G: [-500, -190, 1130], ax: [0, 0, 1], pole: [-.4, .5, -1] }, armL: AKI(0, 834, 26) };
+    }, gear(K) { const p = [-700, -100, 170]; post(K, -500, -190); cuff(K); return [tw(K, ...p), cable(p)]; } },
+    hueftbeugekabel: { say: ['Knie nach vorn oben ziehen, ausatmen', 'Langsam zurück, einatmen'], one: 'R', act: act('hipflex', 'quadmid'), track: 'K', cam: [-60, 7, 5000, [0, 60, 900]], pose(t) {
+      return { hip: [14, 0, 832], lean: 2, leg: { th: down(mix(-14, 100, t), -.03), sh: down(mix(-46, 2, t)), pitch: mix(0, 4, t) }, legL: { A: [-72, 16, 70], toe: 6, pole: [-.1, -1, 0] }, arm: LOOSE, armL: { G: [-400, -210, 1130], ax: [0, 0, 1], pole: [-.4, .5, -1] } };
+    }, gear(K) { const p = [-90, 680, 170]; post(K, 400, -210); cuff(K); return [tower(K, 680, 170), cable(p)]; } },
+    hackenschmidt: { say: ['Hochdrücken, ausatmen', 'Langsam senken, einatmen'], rev: true, act: act('quad', 'glute'), track: 'H', cam: [62, 9, 4900, [0, 200, 800]], pose(t) {
+      const L = mix(738, 420, t); return { hip: hack(L), lean: -35, neck: 6, leg: { A: [-140, -230, 210], R: mm3(Rz(-8), Rx(-35)), pole: [-.3, -1, .4] }, arm: { rel: 'chest', G: [-262, -190, 1330], ax: [0, 0, 1], pole: [-.4, .5, -1] } };
+    }, gear(K) {
+      const d = [0, sin(35), cos(35)], e = [0, -cos(35), sin(35)], R = Rx(-35), at = P => ({ R, t: mulS(add(P.HR, P.HL), .5) }); K.fix.box('plate', add(add([0, -230, 210], d, -78), e, 30), [310, 200, 14], 10, R).tube('frame', [[0, -560, 30], [0, 1050, 30]], 30).tube('frame', [[-300, -300, 28], [300, -300, 28]], 28).tube('frame', [[-300, 1050, 28], [300, 1050, 28]], 28).tube('frame', [[0, -330, 30], add(add([0, -230, 210], d, -92), e, 60)], 28).tube('frame', [[-300, 1050, 1310], [300, 1050, 1310]], 26);
+      const lo = add(hack(300), e, -250), hi = add(lo, d, 1180); K.pair.tube('steel', [[-300, lo[1], lo[2]], [-300, hi[1], hi[2]]], 20).tube('frame', [[-300, hi[1], hi[2]], [-300, 1050, 1310], [-300, 1050, 30]], 26, 40).tube('frame', [[-300, lo[1], lo[2]], [-300, -300, 30]], 26);
+      K.grp(at).box('pad', [0, 170, 340], [165, 36, 350], 28).tube('frame', [[-300, 250, 120], [300, 250, 120]], 24).tube('frame', [[-300, 250, 520], [300, 250, 520]], 24); K.grp(at, true).box('pad', [-140, 10, 628], [62, 120, 30], 24).tube('frame', [[-262, -105, 640], [-262, -105, 480]], 16).tube('frame', [[-262, -105, 640], [-262, 200, 640], [-262, 250, 520]], 18, 40).tube('steel', [[-300, 250, 300], [-460, 250, 300]], 20).tube('frame', [[-300, 250, 120], [-300, 250, 520]], 24).tube('rubber', [[-345, 250, 300], [-385, 250, 300]], 190, 0, 36).tube('plate', [[-390, 250, 300], [-415, 250, 300]], 165, 0, 36);
+    } },
+    wadeneinbein: { say: ['Hochdrücken, ausatmen', 'Langsam senken, einatmen'], one: 'R', act: act('gastro', 'soleus'), track: 'A', cam: [-118, 9, 4900, [0, 0, 900]], pose(t) {
+      const p = mix(-16, 38, t), b = [-86, -60, 176], A = add(b, mv(Rx(p), [26, 110, 69])); return { hip: [0, A[1] - 14, A[2] + 762], lean: 2, leg: { ball: b, pitch: p, flex: Math.max(0, p) * .85, pole: [-.1, -1, 0] }, legL: { th: down(8), sh: down(-72), pitch: 20 }, arm: LOOSE, armL: { G: [-330, -330, 1270], ax: [0, 0, 1], pole: [-.4, .5, -1] } };
+    }, gear(K) { K.fix.box('plate', [0, -160, 81], [230, 130, 79], 10); post(K, 330, -330, 1700); } },
+    wadensitz: { say: ['Fersen hochdrücken, ausatmen', 'Langsam senken, einatmen'], act: act('soleus', 'gastro'), track: 'A', cam: [62, 9, 4000, [0, -160, 600]], pose(t) {
+      const p = mix(-15, 34, t); return { hip: [0, 60, 585], lean: 6, neck: 2, leg: { ball: [-120, -455, 136], pitch: p, flex: Math.max(0, p) * .85, pole: [-.08, -.3, 1] }, arm: { W: [-165, -105, 700], along: 2, u: [.1, -1, 0], n: [0, -.1, -1], pole: [-.8, .7, -.2] } };
+    }, gear(K) {
+      K.seat([0, 60, 585]); K.fix.box('plate', [0, -530, 61], [250, 105, 60], 10).tube('frame', [[0, -190, 30], [0, -900, 30]], 30).tube('frame', [[0, -850, 30], [0, -850, 420]], 30).tube('accent', [[-40, -850, 440], [40, -850, 440]], 36, 0, 30);
+      const at = P => add(mulS(add(P.KR, P.KL), .5), [0, 62, 108]); K.grp(P => ({ R: I, t: at(P) })).tube('pad', [[-235, 0, 0], [235, 0, 0]], 46); K.grp(P => ({ R: I, t: mix(at(P), [0, -850, 440], .55) }), true).tube('steel', [[-300, 0, 0], [-420, 0, 0]], 18).tube('rubber', [[-318, 0, 0], [-355, 0, 0]], 150, 0, 36);
+      return P => { const a = at(P), b = [0, -850, 440]; return [-300, 300].flatMap(x => [['frame', [x, a[1], a[2]], [x, b[1], b[2]], 18], ['frame', [x * .78, a[1], a[2]], [x, a[1], a[2]], 18], ['frame', [x, b[1], b[2]], b, 18]]); };
+    } },
+    wadenhocke: { say: ['Fersen anheben, ausatmen', 'Langsam senken, einatmen'], act: act('soleus', 'quad gastro'), track: 'A', cam: [116, 9, 4700, [0, -60, 880]], pose(t) {
+      const p = mix(-10, 32, t), b = [-100, -60, 176], A = add(b, mv(Rx(p), [26, 110, 69])); return { hip: [0, A[1] + 62, A[2] + 682], lean: 16, neck: -6, leg: { ball: b, pitch: p, flex: Math.max(0, p) * .85, pole: [-.1, -1, 0] }, arm: { G: [-215, -430, 1210], ax: [1, 0, 0], pole: [-.6, .4, -1] } };
+    }, gear(K) { K.fix.box('plate', [0, -160, 81], [260, 130, 79], 10).tube('handle', [[-330, -430, 1210], [330, -430, 1210]], 17); K.pair.tube('frame', [[-330, -430, 1210], [-330, -430, 30]], 24).tube('frame', [[-330, -600, 28], [-330, -260, 28]], 26); } },
+    fussheben: { say: ['Fußspitze anziehen, ausatmen', 'Langsam strecken, einatmen'], one: 'R', act: act('tib'), track: 'Z', cam: [-58, 13, 3900, [0, -80, 380]], pose(t) { return floorsit({ pitch: mix(38, -14, t) }); }, gear(K) {
+      const p = [-90, -960, 190], c = K.stack(-90, -1150, 0, 1250); K.mat(-620, 900); K.fix.tube('frame', [[-90, -1120, 190], [-90, -990, 190]], 24).tube('accent', [[-103, -960, 190], [-77, -960, 190]], 46, 0, 30); return [(P, t) => c(t), ...toe(p, 'cable', 4)];
+    } },
+    fussaussen: { say: ['Außenkante nach außen ziehen', 'Langsam zurück'], one: 'R', act: act('fib'), track: 'Z', cam: [-24, 17, 3900, [0, -120, 330]], pose(t) { return floorsit({ pitch: 12, roll: mix(-14, 24, t), turn: mix(-12, 20, t) }); }, gear(K) {
+      const p = [520, -640, 230]; K.mat(-620, 900); K.fix.tube('frame', [[520, -640, 30], [520, -640, 620]], 26).box('plate', [520, -640, 14], [150, 150, 14], 10); return toe(p, 'accent', 6);
+    } },
+    fersengang: { say: ['Vorfüße anheben, ausatmen', 'Langsam senken, einatmen'], act: act('tib'), track: 'Z', cam: [60, 8, 4700, [0, -60, 880]], pose(t) {
+      const p = mix(0, -27, t), A = add([-105, -225, 6], mv(Rx(p), [0, -46, 64])); return { hip: [0, -12, A[2] + 712], lean: -7, neck: 8, leg: { A, pitch: p, pole: [-.1, -1, 0] }, arm: { up: [-.2, .02, -1], fore: [-.1, .0, -1], palm: [1, .3, 0] } };
+    }, gear(K) { K.fix.box('plate', [0, 185, 1010], [800, 24, 1010], 8); } },
+    nackenvorn: { say: ['Sanft drücken, Kopf bleibt ruhig', 'Druck langsam lösen'], time: NECK, act: act('scm'), track: '', cam: [-34, 7, 3300, [0, -40, 960]], pose(t) {
+      return { ...onchair(), neck: mix(-1, 2, t), arm: { rel: 'head', W: [-98, -210, 1535], along: 2, u: [.8, 0, .5], n: [0, 1, 0], pole: [-.75, -.35, -1] }, armL: LAP };
+    }, gear(K) { K.chair(0, 20, 0); } },
+    nackenseite: { say: ['Sanft drücken, Kopf bleibt ruhig', 'Druck langsam lösen'], time: NECK, one: 'R', act: act('scm', 'nacken'), track: '', cam: [-24, 7, 3300, [0, -40, 960]], pose(t) {
+      return { ...onchair(), neck: 0, arm: { rel: 'head', W: [-112, -152, 1508], along: 2, u: [0, 1, .2], n: [1, .12, 0], pole: [-1, -1.1, -.4] }, armL: LAP };
+    }, gear(K) { K.chair(0, 20, 0); } },
+    nackenhinten: { say: ['Sanft drücken, Kopf bleibt ruhig', 'Druck langsam lösen'], time: NECK, act: act('nacken'), track: '', cam: [138, 9, 3300, [0, -40, 960]], pose(t) {
+      return { ...onchair(), neck: mix(2, -1, t), arm: { rel: 'head', W: [-150, 34, 1545], along: 2, u: [1, 0, .15], n: [0, -1, 0], pole: [-1, -.05, .1], curl: [[8, 10, 8], [10, 12, 8]] } };
+    }, gear(K) { K.chair(0, 20, 0); } }
   };
   function mm3(A, B) { return Fig3D.k.mm(A, B); }
   function flip(p) { return [-p[0], p[1], p[2]]; }

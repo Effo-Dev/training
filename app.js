@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = 11; // bei jeder Änderung zusammen mit CACHE in sw.js erhöhen
+const APP_VERSION = 12; // bei jeder Änderung zusammen mit CACHE in sw.js erhöhen
 
 /* ---------- Speicher (IndexedDB, nur auf diesem Gerät) ---------- */
 const emptyState = () => ({ v: 1, custom: [], notes: {}, steps: {}, sessions: [], active: null, theme: 'gruen', chart: 'trend', plan: null, extra: [] });

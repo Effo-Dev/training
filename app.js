@@ -1,5 +1,5 @@
 'use strict';
-const APP_VERSION = 10; // bei jeder Änderung zusammen mit CACHE in sw.js erhöhen
+const APP_VERSION = 11; // bei jeder Änderung zusammen mit CACHE in sw.js erhöhen
 
 /* ---------- Speicher (IndexedDB, nur auf diesem Gerät) ---------- */
 const emptyState = () => ({ v: 1, custom: [], notes: {}, steps: {}, sessions: [], active: null, theme: 'gruen', chart: 'trend', plan: null, extra: [] });
@@ -221,7 +221,7 @@ function viewSet(id, sid) {
   const data = `data-id="${esc(id)}" data-sid="${esc(sid)}"`;
   const canFig = Figure.has(id), showFig = canFig && (figOpen ?? (!sets.length && !sid));
   const taken = new Set(s.entries.map(e => e.exId)), goal = workoutById(s.wid)?.ex.find(x => x.id === id)?.n;
-  return `<a class="back" href="${sid ? '#bearbeiten/' + enc(sid) : '#training'}">‹ ${sid ? 'Training bearbeiten' : 'Zum Training'}</a>
+  return `<div class="bar"><a class="back" href="${sid ? '#bearbeiten/' + enc(sid) : '#training'}">‹ ${sid ? 'Training bearbeiten' : 'Zum Training'}</a></div>
     <h1>${esc(ex.name)}</h1>
     <div class="split muted"><span>${pos}. Übung im Training${goal ? `, ${plural(goal, 'Satz', 'Sätze')} geplant` : ''}</span><span id="rest" class="best"></span></div>
     ${showFig ? Figure.html(id, esc(ex.name)) : ''}
@@ -259,9 +259,9 @@ function viewHome(kind) {
     ${HOME_WORKOUTS.map(w => `<div class="box hw"><strong>${esc(w.name.replace('Zuhause: ', ''))}</strong><p class="muted small">${esc(w.text)}. ${plural(totalSets(w), 'Satz', 'Sätze')}, etwa ${min(w)} Minuten.</p><p class="small">${exNames(w)}</p>
       <div class="row">${ws && ws.length < MAX_WORKOUTS ? `<button class="btn quiet" data-act="hometake" data-w="${w.id}">In meinen Plan</button>` : ''}${state.active ? '' : `<button class="btn" data-act="start" data-w="${w.id}">Starten</button>`}</div></div>`).join('')}
     <h2>Einzelne Übungen</h2>
-    <div class="seg" role="group" aria-label="Ausrüstung">${Object.entries(HOME_KINDS).map(([x, n]) => `<button data-act="place" data-k="zuhause/${x}" aria-pressed="${x === k}">${n}</button>`).join('')}</div>
+    <div class="fill"><div class="seg" role="group" aria-label="Ausrüstung">${Object.entries(HOME_KINDS).map(([x, n]) => `<button data-act="place" data-k="zuhause/${x}" aria-pressed="${x === k}">${n}</button>`).join('')}</div>
     <ul class="list">${homeExercises().filter(e => k === 'alle' || e.home === k).map(e => `<li><a href="#uebung/${enc(e.id)}/zuhause"><span>${esc(e.name)}<small>${esc(e.muscle)}</small></span></a></li>`).join('')}</ul>
-    <p class="muted small" style="margin-top:10px">Zum Einstieg passen oft 8 bis 12 kg oder 12 bis 16 kg, je nach Kraft und Erfahrung. Nimm das Gewicht, mit dem alle Wiederholungen sauber bleiben.</p>`;
+    <p class="muted small" style="margin-top:10px">Zum Einstieg passen oft 8 bis 12 kg oder 12 bis 16 kg, je nach Kraft und Erfahrung. Nimm das Gewicht, mit dem alle Wiederholungen sauber bleiben.</p></div>`;
 }
 function viewExercises(place, kind) {
   if (place === 'zuhause') return viewHome(kind);
@@ -279,7 +279,7 @@ function viewExercise(id, from) {
   const ex = exById(id), body = from === 'koerper', home = from === 'zuhause';
   if (!ex) return go('uebungen');
   const used = [...state.sessions, ...(state.active ? [state.active] : [])].some(s => s.entries.some(e => e.exId === id));
-  return `<a class="back" href="${body ? '#koerper' : home ? '#uebungen/zuhause' : '#uebungen'}">‹ ${body ? 'Körper' : home ? 'Zuhause' : 'Alle Übungen'}</a><h1>${esc(ex.name)}</h1><p class="muted">${esc(ex.muscle)}</p>
+  return `<div class="bar"><a class="back" href="${body ? '#koerper' : home ? '#uebungen/zuhause' : '#uebungen'}">‹ ${body ? 'Körper' : home ? 'Zuhause' : 'Alle Übungen'}</a></div><h1>${esc(ex.name)}</h1><p class="muted">${esc(ex.muscle)}</p>
     ${Figure.has(id) ? Figure.html(id, esc(ex.name)) + '<p class="muted small" style="margin-top:8px">Kräftig gefärbte Muskeln arbeiten hauptsächlich, blasse helfen mit. Wische über die Figur, um sie zu drehen. Im Standbild unten zeigt die gelbe Linie den Weg der Bewegung.</p>' : ''}
     ${ex.optional && !state.extra.includes(id) ? `<button class="btn${ex.home ? ' quiet' : ''}" data-act="addex" data-id="${esc(id)}" style="margin-top:12px">In meine Übungen aufnehmen</button>` : ''}
     ${ex.custom ? '' : guide(ex)}
@@ -392,7 +392,7 @@ const CHARTS = { trend: 'Verlauf', pos: 'Position', vol: 'Volumen' };
 function viewHistory(id) {
   const ex = exById(id);
   if (!ex) return go('fortschritt');
-  const hist = history(id), head = `<a class="back" href="#fortschritt">‹ Fortschritt</a><h1>${esc(ex.name)}</h1>`;
+  const hist = history(id), head = `<div class="bar"><a class="back" href="#fortschritt">‹ Fortschritt</a></div><h1>${esc(ex.name)}</h1>`;
   if (!hist.length) return head + '<p class="muted">Für diese Übung gibt es noch kein beendetes Training.</p>';
   const type = CHARTS[state.chart] ? state.chart : 'trend';
   return `${head}<div class="seg" role="group" aria-label="Auswertung">${Object.entries(CHARTS).map(([k, n]) => `<button data-act="chart" data-k="${k}" aria-pressed="${k === type}">${n}</button>`).join('')}</div>
@@ -405,7 +405,7 @@ function viewSession(sid) {
   const s = ctx(sid);
   if (!sid || !s) return go('fortschritt');
   const min = Math.round((s.end - s.start) / 60000);
-  return `<a class="back" href="#fortschritt">‹ Fortschritt</a><h1>${day(s.start)}</h1>
+  return `<div class="bar"><a class="back" href="#fortschritt">‹ Fortschritt</a></div><h1>${day(s.start)}</h1>
     <p class="muted">${s.wname ? esc(s.wname) + ', ' : ''}${plural(s.entries.length, 'Übung', 'Übungen')}${min > 0 ? ` in ${plural(min, 'Minute', 'Minuten')}` : ''}</p>
     <ol class="tab">${entryRows(s, sid, true)}</ol>
     <p class="muted small" style="margin-top:8px">Verglichen wird mit dem vorherigen Training an ähnlicher Position.</p>
@@ -464,12 +464,13 @@ function render(keepScroll) {
   tick();
   if (keepScroll !== true && keepScroll !== 'start') $('#main').focus({ preventScroll: true });
 }
+let stay = false; // true: beim nächsten Seitenwechsel die Scrollposition behalten
 addEventListener('hashchange', () => {
   draft = editIdx = figOpen = null; sorting = wsort = false;
   // Leere nachgetragene Trainings nicht aufheben
   const keep = state.sessions.filter(s => s.entries.length || parts().includes(s.id));
   if (keep.length !== state.sessions.length) { state.sessions = keep; save(); }
-  render();
+  render(stay); stay = false;
 });
 
 // Pausenzeit seit dem letzten Satz
@@ -508,7 +509,11 @@ const actions = {
     await change(`${exName(id)} aufgenommen`, () => { state.extra.push(id); });
     render(true);
   },
-  place(el) { go('uebungen' + (el.dataset.k ? '/' + el.dataset.k : '')); },
+  place(el) {
+    if (el.getAttribute('aria-pressed') === 'true') return;
+    stay = el.dataset.k.includes('/'); // Filter in der Liste: Seite nicht nach oben springen lassen
+    go('uebungen' + (el.dataset.k ? '/' + el.dataset.k : ''));
+  },
   async hometake(el) {
     const h = workoutById(el.dataset.w), w = { id: uid(), name: h.name, ex: structuredClone(h.ex) };
     await change(`${w.name} ist jetzt in deinem Plan`, () => { state.plan.workouts.push(w); for (const x of w.ex) if (!state.extra.includes(x.id)) state.extra.push(x.id); });

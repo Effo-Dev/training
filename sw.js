@@ -1,5 +1,5 @@
 // Bei jeder Änderung an der App die Version erhöhen, sonst zeigt das iPhone den alten Stand.
-const CACHE = 'fitness-v10';
+const CACHE = 'fitness-v11';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'exercises.js', 'targets.js', 'home.js', 'fig3d.js', 'moves.js', 'rig.bin', 'figure.js', 'plan.js', 'body.js', 'body.bin', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(

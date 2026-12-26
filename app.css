@@ -23,7 +23,7 @@ body {
   font: 17px/1.45 ui-rounded, "SF Pro Rounded", -apple-system, "Segoe UI", system-ui, sans-serif;
   font-variant-numeric: tabular-nums; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
 }
-main { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; padding: calc(env(safe-area-inset-top) + 18px) max(16px, (100% - 528px) / 2) 28px; }
+main { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; outline: none; scroll-padding-top: calc(env(safe-area-inset-top) + 56px); padding: calc(env(safe-area-inset-top) + 18px) max(16px, (100% - 528px) / 2) 28px; }
 h1 { font-size: 29px; line-height: 1.15; margin: 0 0 2px; font-weight: 700; overflow-wrap: anywhere; }
 h2 { font-size: 18px; line-height: 1.3; margin: 28px 0 8px; }
 p { margin: 0 0 12px; }
@@ -34,7 +34,9 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--b); outline-offset: 2px; }
 html:not([data-kbd]) :focus { outline: none; } /* Rahmen nur bei Tastaturbedienung */
 main:focus-visible { outline: none; } /* bekommt den Fokus nur per Skript beim Seitenwechsel */
-.back { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0 0; color: var(--muted); }
+/* Zurück bleibt beim Scrollen oben stehen; top gleicht den oberen Innenabstand von main aus */
+.bar { --top: calc(env(safe-area-inset-top) + 18px); position: sticky; z-index: 3; top: calc(-1 * var(--top)); margin: calc(-1 * var(--top)) -16px 0; padding: calc(var(--top) - 12px) 16px 0; background: var(--bg); }
+.back { display: inline-flex; align-items: center; min-height: 44px; padding-right: 16px; color: var(--muted); }
 .split { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 
 #tabs { flex: none; position: relative; z-index: 3; display: flex; justify-content: center; background: var(--surface); padding-bottom: env(safe-area-inset-bottom); }
@@ -163,3 +165,6 @@ dialog { border: 0; border-radius: 20px; padding: 20px; width: min(360px, calc(1
 dialog .btn.quiet { background: var(--line); }
 dialog::backdrop { background: rgb(0 0 0 / .65); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Mindestens bildschirmhoch, damit die Seite beim Wechsel auf eine kürzere Liste nicht verrutscht */
+.fill { min-height: calc(100dvh - 70px); }

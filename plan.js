@@ -149,17 +149,17 @@ function verdict(aim, load, days, real) {
 
 function viewPlan(step) {
   const plan = state.plan;
-  if (!plan?.aim || step === 'ziel') return `<a class="back" href="${plan?.days ? '#plan' : '#uebungen'}">‹ Zurück</a><h1>Was ist dein wichtigstes Ziel?</h1>
+  if (!plan?.aim || step === 'ziel') return `<div class="bar"><a class="back" href="${plan?.days ? '#plan' : '#uebungen'}">‹ Zurück</a></div><h1>Was ist dein wichtigstes Ziel?</h1>
     <p class="muted">Danach richtet sich, wie viele Sätze jeder Muskel braucht.</p>
     <ul class="list">${Object.entries(AIMS).map(([k, a]) => `<li><button class="pickrow" data-act="planaim" data-k="${k}" aria-pressed="${k === plan?.aim}"><span>${a.name}<small>${a.text}</small></span></button></li>`).join('')}</ul>`;
-  if (!plan.days || step === 'tage') return `<a class="back" href="#plan/ziel">‹ Ziel</a><h1>Wie oft trainierst du pro Woche insgesamt?</h1>
+  if (!plan.days || step === 'tage') return `<div class="bar"><a class="back" href="#plan/ziel">‹ Ziel</a></div><h1>Wie oft trainierst du pro Woche insgesamt?</h1>
     <p class="muted">Wähle, was du wirklich schaffst. Nicht jede Übung muss jedes Mal dabei sein, das legst du danach fest.</p>
     <ul class="list">${[1, 2, 3, 4, 5, 6].map(n => `<li><button class="pickrow" data-act="plandays" data-k="${n}" aria-pressed="${n === plan.days}"><span>${n}-mal</span></button></li>`).join('')}</ul>`;
-  if (!plan.workouts?.length || step === 'aufteilen') return `<a class="back" href="${plan.workouts?.length ? '#plan' : '#plan/tage'}">‹ Zurück</a><h1>Wie willst du deine Übungen aufteilen?</h1>
+  if (!plan.workouts?.length || step === 'aufteilen') return `<div class="bar"><a class="back" href="${plan.workouts?.length ? '#plan' : '#plan/tage'}">‹ Zurück</a></div><h1>Wie willst du deine Übungen aufteilen?</h1>
     <p class="muted">Mehrere Trainings machst du im Wechsel. Du kannst danach alles einzeln ändern.${plan.workouts?.length ? ' Deine jetzige Aufteilung wird ersetzt, die Übungen bleiben im Plan.' : ''}</p>
     <ul class="list">${Object.entries(SPLITS).map(([k, [n, t]]) => `<li><button class="pickrow" data-act="plansplit" data-k="${k}"><span>${n}<small>${t}</small></span></button></li>`).join('')}</ul>`;
   const aim = AIMS[plan.aim], real = planMode === 'real';
-  return `<a class="back" href="#uebungen">‹ Übungen</a><h1>Mein Plan</h1>
+  return `<div class="bar"><a class="back" href="#uebungen">‹ Übungen</a></div><h1>Mein Plan</h1>
     <p class="muted">Ziel: ${aim.name}, ${plan.days}-mal pro Woche</p>
     <div class="row"><a class="btn quiet" href="#plan/ziel">Ziel ändern</a><a class="btn quiet" href="#plan/tage">Tage ändern</a></div>
     <div class="seg" role="group" aria-label="Grundlage"><button data-act="planmode" data-k="plan" aria-pressed="${!real}">Plan</button><button data-act="planmode" data-k="real" aria-pressed="${real}">Letzte 4 Wochen</button></div>
@@ -204,7 +204,7 @@ function viewWorkout(id) {
   if (!w || w.home) return go('plan');
   const inside = new Set(w.ex.map(x => x.id)), rest = exercises().filter(e => !inside.has(e.id)), wid = esc(w.id), n = totalSets(w);
   const btn = (x, d, label, sign, off) => `<button data-act="wsets" data-w="${wid}" data-id="${esc(x.id)}" data-d="${d}" aria-label="${esc(exName(x.id))}: ${label}"${off ? ' disabled' : ''}>${sign}</button>`;
-  return `<a class="back" href="#plan">‹ Mein Plan</a><h1>${esc(w.name)}</h1>
+  return `<div class="bar"><a class="back" href="#plan">‹ Mein Plan</a></div><h1>${esc(w.name)}</h1>
     <p class="muted">${plural(w.ex.length, 'Übung', 'Übungen')}, ${plural(n, 'Satz', 'Sätze')}, etwa ${minutesOf(state.plan.aim, n)} Minuten</p>
     <h2>In diesem Training</h2>
     ${!w.ex.length ? '<div class="box">Noch keine Übung. Nimm unten eine auf.</div>' : wsort

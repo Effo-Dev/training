@@ -38,7 +38,7 @@ main:focus-visible { outline: none; } /* bekommt den Fokus nur per Skript beim S
 .split { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
 
 #tabs { flex: none; position: relative; z-index: 3; display: flex; justify-content: center; background: var(--surface); padding-bottom: env(safe-area-inset-bottom); }
-#tabs a { flex: 1; max-width: 140px; height: 58px; display: grid; place-items: center; color: var(--muted); text-decoration: none; font-size: 16px; }
+#tabs a { flex: 1; max-width: 140px; height: 58px; display: grid; place-items: center; color: var(--muted); text-decoration: none; font-size: 14px; }
 #tabs a[aria-current] { color: var(--a); font-weight: 700; box-shadow: inset 0 3px var(--a); }
 
 .btn { display: block; width: 100%; min-height: 54px; padding: 13px 16px; border: 0; border-radius: 16px; background: var(--a); color: var(--a-ink); font-weight: 700; text-align: center; text-decoration: none; }
@@ -86,31 +86,16 @@ main:focus-visible { outline: none; } /* bekommt den Fokus nur per Skript beim S
 
 /* Bewegungsgrafik */
 .fig { position: relative; margin: 12px 0 0; background: var(--surface); border-radius: 16px; overflow: hidden; }
-.fig svg { display: block; width: 100%; height: 250px; }
+.fig canvas { display: block; width: 100%; height: min(84vw, 380px); touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.fig .wait { position: absolute; inset: 0 0 40px; display: grid; place-items: center; margin: 0; padding: 30px; text-align: center; }
+.fig.still { margin: 0 0 10px; } .fig.still canvas { cursor: default; touch-action: auto; }
 .fig figcaption { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 14px 4px; font-weight: 600; }
-.fignote { position: absolute; left: 14px; top: 10px; font-size: 15px; color: var(--muted); }
-.fig path[stroke-width] { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.f-edge { stroke: #0B1210; stroke-width: .9; stroke-linejoin: round; }
-.f-skin { fill: #CFAE96; } .f-far { fill: #7D6759; } .f-shade { fill: #6E4C3A; opacity: .32; } .f-light { fill: #FFF1E4; opacity: .2; }
-.f-lip { stroke: #7A5745; } .f-thumb { stroke: #DDBEA7; } .f-ear { fill: #B98F76; } .f-eye { fill: #2A1D17; }
-.f-hair { fill: #5B4334; } .f-hairline { stroke: #7C5F4C; }
-.f-short { fill: #41566B; } .f-shortfar { fill: #2B3947; } .f-shoe { fill: #E4E8E8; } .f-shoefar { fill: #8D9595; } .f-sole { stroke: #6E7A7C; }
-.f-mus { fill: var(--a); stroke: #06120A; stroke-width: .5; } .f-fib { stroke: #06120A; opacity: .45; }
-.f-steel0 { stroke: #0B1210; } .f-steel1 { stroke: #76858A; } .f-steel2 { stroke: #B9C6CA; opacity: .7; } .f-chrome { stroke: #C3CED1; } .f-chromefill { fill: #C3CED1; }
-.f-cable { stroke: #AEBBBE; } .f-pad0 { stroke: #0B1210; } .f-pad1 { stroke: #46525A; } .f-pad2 { stroke: #74838C; opacity: .75; } circle.f-pad0, .f-pad0f { fill: #1E272B; } circle.f-pad1 { fill: #46525A; } .f-pad2f { fill: #74838C; }
-.f-plate { fill: #57646A; } .f-platehi { stroke: #94A3A8; stroke-width: .8; fill: none; } .f-hole { fill: #0B1210; } .f-plateface { stroke: #8B999D; } .f-step { fill: #46525A; }
-.f-pin { stroke: var(--b); } .f-pinfill, .f-grip { fill: var(--b); } .f-gripbar { stroke: #20282B; }
-.f-wheel0 { fill: #20292D; stroke: #0B1210; stroke-width: .8; } .f-wheel1 { fill: #6B7A80; }
-.f-rope0 { stroke: #0B1210; } .f-rope0f { fill: #20282B; } .f-rope1 { stroke: #C9BFA6; } .f-rope2 { stroke: #8A7F66; stroke-dasharray: 1 3.4; }
-.f-floor { stroke: var(--line); stroke-width: 2; } .f-shadow { fill: #000; opacity: .45; }
-.f-trail { stroke: var(--b); stroke-dasharray: 1.5 4; } .f-trailtip { fill: var(--b); stroke: #0B1210; stroke-width: .6; } .f-guide { stroke: var(--b); stroke-dasharray: 1.5 5; opacity: .7; }
 
 .guide { padding-left: 20px; margin: 0; } ol.guide { padding-left: 24px; } .guide li { margin-bottom: 7px; }
 .field { width: 100%; min-height: 50px; padding: 12px; border: 1.5px solid var(--muted); border-radius: 12px; background: var(--surface); }
 .fieldlabel { display: block; margin: 16px 0 6px; font-weight: 600; }
 textarea.field { min-height: 84px; resize: vertical; }
 
-.fig.still { margin: 0 0 10px; } .fig.still svg { height: 230px; }
 /* Planbewertung */
 .pickrow { display: flex; width: 100%; min-height: 64px; padding: 11px 14px; border: 0; background: none; text-align: left; align-items: center; border-radius: 16px; }
 .pickrow[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--a); }
@@ -128,6 +113,21 @@ textarea.field { min-height: 84px; resize: vertical; }
 summary { min-height: 48px; padding: 12px 2px; margin-top: 8px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .hits { border: 0; margin: 16px 0 0; padding: 0; } .hits legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
 .hits label { display: flex; align-items: center; gap: 12px; min-height: 44px; } .hits input { width: 22px; height: 22px; accent-color: var(--a); }
+
+/* Zuhause */
+.hw p { margin: 4px 0 0; } .hw .row { margin-top: 12px; }
+
+/* Körper */
+.body3d { position: relative; height: clamp(330px, 54vh, 620px); margin: 10px 0 0; border-radius: 16px; overflow: hidden; background: radial-gradient(ellipse at 50% 38%, var(--raise), var(--surface) 62%, var(--bg)); }
+.body3d canvas { display: block; width: 100%; height: 100%; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.body3d .wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 30px; text-align: center; }
+#bodyname { position: absolute; z-index: 1; left: 14px; right: 70px; bottom: 12px; pointer-events: none; text-shadow: 0 1px 4px var(--bg); }
+#bodyname strong { display: block; font-size: 20px; line-height: 1.2; } #bodyname small { font-size: 15px; color: var(--ink); }
+.bodybtns { position: absolute; right: 10px; bottom: 10px; display: grid; gap: 8px; }
+.bodybtns button { width: 46px; height: 46px; border: 0; border-radius: 12px; background: var(--raise); font-size: 22px; line-height: 1; }
+.bodybar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .bodybar .seg { margin: 10px 0 0; }
+.hue { display: inline-block; width: 13px; height: 13px; border-radius: 50%; margin-right: 9px; vertical-align: -1px; }
+.mname { font-size: 22px; margin-bottom: 0; } .exs strong { display: block; } .exs small { margin-top: 3px; }
 
 /* Auswertung */
 .seg { display: flex; background: var(--surface); border-radius: 14px; padding: 4px; margin: 14px 0 12px; }

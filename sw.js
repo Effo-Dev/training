@@ -1,6 +1,6 @@
 // Bei jeder Änderung an der App die Version erhöhen, sonst zeigt das iPhone den alten Stand.
-const CACHE = 'fitness-v9';
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'exercises.js', 'figure.js', 'plan.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'fitness-v10';
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'exercises.js', 'targets.js', 'home.js', 'fig3d.js', 'moves.js', 'rig.bin', 'figure.js', 'plan.js', 'body.js', 'body.bin', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())

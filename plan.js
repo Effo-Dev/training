@@ -35,7 +35,7 @@ const names = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und
 /* Ein Plan besteht aus einem oder mehreren Trainings, die sich abwechseln:
    plan = { aim, days, workouts: [{ id, name, ex: [{ id, n }] }] }, n = Sätze, Reihenfolge = geplante Reihenfolge */
 const MAX_WORKOUTS = 6;
-const workoutById = id => state.plan?.workouts?.find(w => w.id === id);
+const workoutById = id => state.plan?.workouts?.find(w => w.id === id) || HOME_WORKOUTS.find(w => w.id === id);
 const freeName = () => { const used = new Set((state.plan.workouts || []).map(w => w.name)); return 'Training ' + ([...'ABCDEFGH'].find(c => !used.has('Training ' + c)) || 'neu'); };
 const totalSets = w => w.ex.reduce((s, x) => s + x.n, 0);
 const minutesOf = (aim, n) => Math.round(n * AIMS[aim].min / 5) * 5;
@@ -96,7 +96,7 @@ function realLoad() {
   const weeks = Math.min(4, Math.max(1, (now - first) / (7 * 86400000)));
   const load = zero(), reps = [];
   for (const s of list) for (const en of s.entries) {
-    reps.push(...en.sets.map(x => x.r));
+    if (!exById(en.exId)?.hold) reps.push(...en.sets.map(x => x.r)); // Sekunden sind keine Wiederholungen
     for (const [m, k] of Object.entries(exById(en.exId)?.hits || {})) load[m] += en.sets.length * k / weeks;
   }
   return { load, reps, days: list.length / weeks, count: list.length };
@@ -109,6 +109,7 @@ function suggest(plan) {
     const load = planLoad(ws, days);
     let best = null, top = 1e-6;
     for (const w of ws) for (const e of allExercises()) {
+      if (e.spec && !state.extra.includes(e.id)) continue; // Zielübungen nur, wenn du sie aufgenommen hast
       const x = w.ex.find(y => y.id === e.id);
       if (x?.n >= MAX_SETS) continue;
       const need = Object.entries(e.hits || {}).reduce((s, [m, k]) => s + Math.min(k * per, Math.max(0, goalFor(plan.aim, m) * ENOUGH - load[m])), 0);
@@ -200,7 +201,7 @@ function planPart(plan, aim) {
 let wsort = false;
 function viewWorkout(id) {
   const w = workoutById(id);
-  if (!w) return go('plan');
+  if (!w || w.home) return go('plan');
   const inside = new Set(w.ex.map(x => x.id)), rest = exercises().filter(e => !inside.has(e.id)), wid = esc(w.id), n = totalSets(w);
   const btn = (x, d, label, sign, off) => `<button data-act="wsets" data-w="${wid}" data-id="${esc(x.id)}" data-d="${d}" aria-label="${esc(exName(x.id))}: ${label}"${off ? ' disabled' : ''}>${sign}</button>`;
   return `<a class="back" href="#plan">‹ Mein Plan</a><h1>${esc(w.name)}</h1>
@@ -225,11 +226,11 @@ function viewWorkout(id) {
 function realPart(plan, aim) {
   const r = state.sessions.length ? realLoad() : { count: 0 };
   if (!r.count) return '<div class="box">In den letzten vier Wochen gibt es kein beendetes Training.</div>';
-  const [lo, hi] = aim.reps, inside = r.reps.filter(x => x >= lo && x <= hi).length / r.reps.length;
+  const [lo, hi] = aim.reps, inside = r.reps.filter(x => x >= lo && x <= hi).length / (r.reps.length || 1);
   const below = r.reps.filter(x => x < lo).length > r.reps.filter(x => x > hi).length;
   const used = new Set(state.sessions.flatMap(s => s.entries.map(e => e.exId)));
   return verdict(plan.aim, r.load, r.days, true) + unknownNote(state.custom.filter(e => used.has(e.id)))
-    + `<div class="box"><strong>${Math.round(inside * 100)} % deiner Sätze passen zum Ziel</strong><p>Empfohlen sind ${lo} bis ${hi} Wiederholungen. ${inside >= .7 ? 'Das passt gut.' : below ? 'Du machst oft weniger. Nimm etwas leichtere Gewichte.' : 'Du machst oft mehr. Nimm etwas schwerere Gewichte, solange die Bewegung sauber bleibt.'}</p></div>`
+    + (r.reps.length ? `<div class="box"><strong>${Math.round(inside * 100)} % deiner Sätze passen zum Ziel</strong><p>Empfohlen sind ${lo} bis ${hi} Wiederholungen. ${inside >= .7 ? 'Das passt gut.' : below ? 'Du machst oft weniger. Nimm etwas leichtere Gewichte.' : 'Du machst oft mehr. Nimm etwas schwerere Gewichte, solange die Bewegung sauber bleibt.'}</p></div>` : '')
     + muscleBlocks(plan.aim, r.load) + `<p class="muted small" style="margin-top:8px">Durchschnitt aus ${plural(r.count, 'Training', 'Trainings')}. Ein laufendes Training zählt erst, wenn du es beendest.</p>`;
 }
 
